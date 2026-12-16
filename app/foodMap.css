@@ -1,0 +1,66 @@
+dialog:has(.foodExplorer){width:min(650px,100vw);max-height:94dvh}
+.inside:has(.foodExplorer){padding:17px 16px calc(16px + env(safe-area-inset-bottom))}
+.inside:has(.foodExplorer)>.close{right:10px;top:10px;width:44px;height:44px;z-index:2}
+.inside .foodExplorer h2,.foodExplorer>p,.fmQuery,.fmWhere,.fmWhere label,.fmSearch,.fmList button,.peekName,.foodRecord span,.pickedSpot{display:flex;align-items:center;gap:7px}
+.inside .foodExplorer h2{margin:0;font-size:1.23rem}
+.foodExplorer h2 svg{color:#b65322;width:20px}
+.foodExplorer>p,.fmCount,.foodPeek small,.foodRecord small,.foodPeek p,.fmList small,.foodSaved small{font-size:.84rem;line-height:1.5;color:var(--muted)}
+.foodExplorer>p{margin:2px 32px 9px 0}
+.foodExplorer svg,.foodRecord svg{flex:none;width:17px;height:17px}
+.foodTabs,.seatNoteBtns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.foodTabs{border-radius:14px;padding:3px;background:#edf2f6;margin-bottom:9px}
+.foodTabs button,.seatNoteBtns button,.fmFilter button{border-radius:11px;min-height:44px;justify-content:center;font-size:.92rem;font-weight:650;text-align:center;padding:0 4px}
+.foodTabs [aria-pressed=true],.fmFilter [aria-pressed=true],.seatNoteBtns [aria-pressed=true]{background:var(--navy);color:white}
+.fmWhere label,.fmQuery{border:1px solid var(--line);border-radius:11px;color:var(--teal);flex:1;margin:0;padding:0 10px;min-width:0;flex-direction:row}
+.fmWhere select,.fmQuery input{border:none;border-radius:0;box-shadow:none;font-size:16px;min-width:0;flex:1;min-height:42px;margin:0;color:var(--ink);background:transparent;padding:0;width:100%}
+.fmWhere button,.peekName button{width:44px;height:44px;display:grid;place-items:center;flex:none;border-radius:12px;color:var(--navy);background:#edf3f7}
+.fmWhere button svg,.peekName button svg{width:21px;height:21px}
+.fmMap{height:clamp(202px,32dvh,340px);border-radius:15px;position:relative;background:#e4edee;isolation:isolate;overflow:hidden;margin-top:9px}
+.fmCanvas{width:100%;height:100%;background:#e4edee}
+.fmMap .fmSearch,.fmBy,.fmUnavailable{position:absolute;z-index:500}
+.fmMap .fmSearch{top:10px;left:50%;transform:translateX(-50%);border:1px solid #b4c7cf;font-size:.91rem;font-weight:700;line-height:1.25;min-height:42px;white-space:nowrap;color:var(--navy);background:white;box-shadow:0 2px 9px #1832442e;border-radius:26px;padding:0 15px}
+.fmBy{bottom:0;right:0;max-width:100%;padding:2px 5px;background:#ffffffeb;font:10px/1.36 system-ui;color:#364f5d;text-align:right;border-radius:6px 0 0}
+.fmBy a{color:inherit}
+.fmUnavailable{bottom:35px;left:6px;padding:4px 8px;background:#fff4e2;color:#954418;font-size:13px}
+.fmCanvas .foodDot{display:grid;place-items:center}
+.foodDot span{display:grid;place-items:center;border:2px solid white;color:white;background:#ad4e1e;width:27px;height:27px;border-radius:50%;box-shadow:0 1px 5px #14304763;font:700 13px/1 system-ui}
+.foodDot.mine span{background:#00665d}
+.foodDot.cluster span{background:#234561;width:31px;height:31px}
+.foodDot.chosen span{background:#a73f10;outline:4px solid #f3954699;width:34px;height:34px;font-size:16px}
+.fmFilter{display:flex;gap:5px;overflow-x:auto;padding:7px 0;scrollbar-width:thin}
+.fmFilter button{min-width:52px;flex:1;white-space:nowrap;font-size:.87rem}
+.fmFilter button[aria-pressed=false],.seatNoteBtns button[aria-pressed=false]{background:#f4f6f8;color:var(--navy)}
+.fmCount{margin:7px 2px 3px}
+.fmList{max-height:clamp(130px,25dvh,245px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.fmList button,.foodSaved button{width:100%;text-align:left;min-height:52px;padding:8px 4px}
+.fmList button{border-top:1px solid var(--line)}
+.fmList button:hover,.foodSaved button:hover{background:#f6f9fa}
+.fmList span,.peekName>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.fmList strong,.peekName strong{font-size:1rem;line-height:1.4}
+.fmList small,.peekName small,.foodRecord small{display:block;font-weight:400}
+.fmList b,.fmList .fmMore{font-size:.88rem;color:var(--teal);justify-content:center;font-weight:650}
+.foodPeek{padding:12px 2px 0;overflow-wrap:anywhere}
+.foodPeek p{margin:8px 0}
+.foodPeek .primary{width:100%;white-space:normal;min-height:46px}
+.foodRecord{display:grid;gap:7px;margin:8px 0 10px;overflow-wrap:anywhere;font-size:.93rem}
+.foodRecord>div{display:grid;grid-template-columns:95px minmax(0,1fr);align-items:start;gap:4px;border-bottom:1px solid #d7dfe1;padding-bottom:6px}
+.foodRecord span,.pickedSpot{color:#904316;font-weight:650}
+.foodRecord p{white-space:pre-wrap;color:var(--ink);margin:2px 0}
+.foodRecord p b{display:block}
+.recordEdit,.extraFood{min-width:0;border-top:1px solid var(--line)}
+.recordEdit summary,.extraFood summary{padding:12px 0;color:var(--navy);font-weight:650;font-size:.94rem;cursor:pointer}
+.recordEdit>div{display:grid;gap:10px;grid-template-columns:minmax(0,1fr);padding:0 0 10px}
+.recordEdit textarea,.recordEdit input{width:100%;min-width:0;display:block;max-width:100%;border:1px solid #c8d3db;border-radius:10px;padding:9px;font-size:16px;font-weight:400;margin:4px 0 0;background:white}
+.seatNoteBtns button{font-size:.84rem;border:1px solid var(--line)}
+.pickedSpot{padding:9px 10px;background:#fff7ed;border-radius:12px;font-size:.85rem}
+@media(max-width:380px){
+ .inside:has(.foodExplorer){padding:14px 11px calc(12px + env(safe-area-inset-bottom))}
+ .foodTabs button{font-size:.85rem}
+ .fmBy{font-size:9px}
+ .seatNoteBtns button{padding:0;font-size:.78rem}
+ .foodRecord>div{grid-template-columns:87px minmax(0,1fr)}
+}
+.fmCanvas .leaflet-tile-pane{filter:saturate(.72) contrast(.78) brightness(1.12)}
+.fmCentre{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:410;width:11px;height:11px;background:#087e95;box-shadow:0 0 0 3px #007a9538;border-radius:50%;border:2px solid white;pointer-events:none}
+.foodInput .applyHint{min-height:44px;padding:7px 8px;border:1px solid #e0c7a2;border-radius:9px;color:#8d4218;background:#fff6e5;justify-content:center;font-size:.9rem;font-weight:650}
+@media(max-width:600px){dialog:has(.foodExplorer){scrollbar-width:none}.fmFilter{scrollbar-width:none}}

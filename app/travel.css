@@ -1,0 +1,79 @@
+.journeyBar,.journeyBar button,.sosTop,.quickNav,.outbox23>div,.emerg23 h2,.calls23 a,.emerg23 dd a,.remember23{display:flex;align-items:center;gap:8px}
+.journeyBar{justify-content:flex-end;margin:0 0 12px}
+.journeyBar button,.sosTop{min-height:44px;border-radius:15px;padding:8px 15px;font-size:.94rem;font-weight:700;background:#e6f2ed;color:#12654e}
+.journeyBar button+button{color:white;background:var(--navy)}
+.journeyBar svg,.sosTop svg{width:18px}
+header .sosTop,nav .quickNav{display:none}
+.outbox23,.syncHint{margin:0 0 12px;background:#fff6e4;border:1px solid #e0b26f;padding:12px 16px;border-radius:16px;overflow-wrap:anywhere}
+.outbox23>div{justify-content:space-between;flex-wrap:wrap}
+.outbox23 summary,.emerg23 summary{cursor:pointer;padding:10px 0;font-size:.94rem}
+.syncHint{background:#ebf6ee;border:0;font-size:.86rem}
+.emerg23{overflow-wrap:anywhere;display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+.emerg23 h2,.emerg23 h3{margin:0}
+.emerg23 h2{padding-right:32px}
+.emerg23 h3{margin-top:10px;font-size:1rem}
+.emerg23 small,.split23 small{display:block;line-height:1.6;font-size:.85rem;color:#50677b}
+.calls23{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.calls23 a,.emerg23 dd a{min-height:52px;text-decoration:none;border-radius:15px;background:#fff0ea;color:#a2341b;padding:12px 14px;font-weight:650;line-height:1.4;font-size:.86rem}
+.calls23 b,.emerg23 dd a b{display:block;font-size:1.6rem;font-variant-numeric:tabular-nums}
+.ja23{padding:13px;background:var(--navy);color:white;font-size:1.02rem;line-height:1.6;border-radius:12px;font-weight:700}
+.ja23 small{color:#e6f3ff;font-weight:400}
+.consular a,.emerg23 dd a{background:#eaf2f8;color:var(--navy)}
+.consular b,.emerg23 dd a b{font-size:.96rem}
+.consular svg{width:15px}
+.emerg23 dl{margin:0}
+.emerg23 dl>div{border-bottom:1px solid var(--line);padding:10px 0}
+.emerg23 dt{color:var(--muted);font-size:.82rem}
+.emerg23 dd{margin:3px 0;white-space:pre-wrap;font-weight:600}
+.emerg23 .localFiles h3{display:none}
+.emerg23 .localFiles{margin:0}
+.emerg23 .localFiles img{object-fit:contain}
+.inside .leave23{position:fixed;inset:0;z-index:5000;background:#11283d7a;display:grid;place-items:center;padding:16px}
+.leave23>div{background:#fff;padding:22px;width:min(100%,350px);border-radius:20px;box-shadow:0 20px 90px #122e4438}
+.leave23 p{margin:10px 0 16px}
+.leave23 button{width:100%;justify-content:center;min-height:46px}
+.inside [inert]{pointer-events:none}
+.taskboard .task{padding:5px 0;align-items:center;gap:4px}
+.taskboard .task button.taskEdit{flex:0 0 44px;height:44px;justify-content:center}
+.taskboard .task .taskToggle{display:flex;gap:12px;align-items:center;min-height:50px;min-width:0;padding:9px 0}
+.taskToggle>span{border:1.5px solid #7892a6;flex:0 0 22px;height:22px;border-radius:7px;display:grid;place-items:center}
+.taskToggle[aria-checked=true]>span{background:var(--teal);border-color:var(--teal);color:white}
+.taskToggle svg{width:16px;height:16px}
+.taskToggle small{display:block}
+.split23>div{display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.split23 label{overflow-wrap:anywhere;min-width:0}
+.inside label.remember23{display:flex;flex-direction:row;align-items:center;min-height:44px;gap:8px;cursor:pointer;font-size:.9rem}
+.inside label.remember23 input{width:20px;height:20px;min-height:0;margin:0;flex:0 0 20px;accent-color:var(--teal)}
+.fastBill .yenDetails .two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fastBill .yenDetails .two label{display:grid;gap:5px;min-width:0;grid-template-columns:minmax(0,1fr);font-size:.83rem}
+.fastBill .yenDetails .two input{width:100%;min-width:0}
+.billSubmit{padding-bottom:max(5px,env(safe-area-inset-bottom));z-index:3}
+.atlas:not(.bigMap):not(.picking) .canvasMap{touch-action:pan-y pinch-zoom}
+@media(max-width:920px){
+ .journeyBar,header:has(.sosTop) .people{display:none}
+ header .sosTop{display:flex;font-size:.85rem;padding:6px 10px;gap:4px;border-radius:13px}
+ .topend .sync,.topend .bare,.inside .close,.inside .bare,.miniTask,.taskEdit,.dayTabs button,.fastBill button,.leg button{min-height:44px}
+ .inside .close,.topend .bare{min-width:44px}
+ nav:has(.quickNav){grid-template-columns:1fr 1fr .85fr 1fr 1fr}
+ nav .quickNav{display:flex;order:1;border-radius:16px;background:var(--navy);color:white;font-weight:700}
+ nav:has(.quickNav) button:nth-child(n+3):not(.quickNav){order:2}
+ nav:has(.quickNav) button{font-size:clamp(12px,3.4vw,14px);white-space:nowrap}
+ .undoToast span{max-height:3.1em;overflow:hidden}
+ .consular svg{display:none}
+ .consular a{padding:10px 9px}
+ .consular b{font-size:clamp(12px,3.6vw,15px);white-space:nowrap}
+}
+@media(max-width:380px){
+ .top .brand{font-size:1rem;gap:3px;letter-spacing:0}
+ .top .brand img{width:26px}
+ .top .topend{gap:3px}
+ header .sosTop{padding:6px 8px}
+ header .sosTop svg,header .sync svg{display:none}
+ .calls23:not(.consular) a{padding:10px;gap:4px}
+}
+.driver23 p{white-space:pre-wrap;font-weight:750;line-height:1.65;font-size:clamp(22px,6.3vw,32px);margin:20px 0;overflow-wrap:anywhere}
+.emerg23 dl button{min-height:44px}
+@media(max-width:920px){header:has(.sosTop){position:sticky;top:0;z-index:15}.days{scroll-margin-top:80px}#wholeDay,[id^="stop-"]{scroll-margin-top:90px}}
+.planner .planBar{grid-template-columns:repeat(2,minmax(0,1fr))}
+.planner .planBar+.planBar{margin-top:6px}
+.planner .planBar button,.planner .planBar a{min-height:44px;font-size:.9rem}

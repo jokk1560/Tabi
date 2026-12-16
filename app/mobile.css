@@ -1,0 +1,783 @@
+header{padding-top:env(safe-area-inset-top)}
+.quickTools,.quickTools button,.railLinks,.seg,.railActions,.pickCaption,.snapButtons,.deviceHero,.desktopQR,.railLinks a,.walkStep,.stationChips button,.lineLeg summary,.snapBox{display:flex;align-items:center}
+.quickTools{background:white;border:1px solid var(--line);border-radius:15px;margin:15px 0;overflow:hidden;box-shadow:0 2px 6px #22304804}
+.quickTools button{font-size:.97rem;font-weight:700;min-height:51px;flex:1;justify-content:center;gap:9px;position:relative;color:var(--navy)}
+.quickTools button+button:before{content:'';height:21px;width:1px;position:absolute;left:0;background:#dfe6ec}
+.quickTools button svg{color:#b8442e}
+.quickTools button:nth-child(2) svg{color:var(--teal)}
+.quickTools button:last-child svg{color:#306398}
+.quickTools+.days{margin-top:15px}
+.quickTools button:hover,.quickTools button:active,.stationChips button:hover{background:#f6f9fb}
+.phoneSheet{line-height:1.55;overflow-wrap:anywhere}
+.phoneSheet .kicker{font-size:.79rem;letter-spacing:.11em;margin-bottom:6px}
+.phoneSheet h2{font-size:1.55rem}
+.phoneSheet a{text-decoration:none}
+.phoneSheet small,.privacy,.advice,.pickCaption,.desktopQR p{color:#586c80;font-size:.89rem}
+.phoneSheet .wide,.railOnline{width:100%;margin-top:12px}
+.seg{background:#eef2f6;border-radius:11px;padding:3px;gap:2px}
+.seg button{border-radius:8px;padding:8px 11px;min-height:38px;text-align:center;flex:1;font-size:.89rem;white-space:nowrap;color:var(--muted)}
+.seg button[aria-pressed=true]{background:white;color:var(--navy);font-weight:700;box-shadow:0 1px 5px #18385b16}
+.stations{border:1px solid #c2d0dc;border-radius:14px;position:relative;padding:0 52px 0 12px}
+.stationInput{display:flex;align-items:center;min-height:53px}
+.stationInput span{font-weight:700;color:#2c6b5d}
+.stationInput.destination span{color:#b54129}
+.stationInput.destination{border-top:1px solid var(--line)}
+.stations input[type=search]{border:none;padding:9px 7px}
+.switch{position:absolute;right:7px;top:calc(50% - 22px);height:44px;width:44px;display:grid;place-content:center;background:#eaf1f7;border-radius:50%;color:var(--navy)}
+.pickCaption{margin:12px 0 7px;justify-content:space-between}
+.stationChips{display:flex;gap:7px;flex-wrap:wrap;max-height:144px;overflow:auto}
+.stationChips button{padding:6px 11px;gap:4px;min-height:38px;border-radius:10px;background:#f2f6fa;border:1px solid #e4ebf2;color:#1f4264;font-size:.94rem;font-weight:600}
+.stationChips button small{font-size:.81rem;font-weight:500}
+.railActions{margin:16px 0;justify-content:space-between;gap:10px}
+.railActions .primary{flex:1;max-width:170px}
+.advice{background:#f3f6f9;padding:12px;border-radius:12px}
+.routeResult{border-top:1px solid var(--line);padding-top:8px}
+.routeResult>.heading{margin-bottom:9px}
+.lineLeg{display:grid;align-items:start;grid-template-columns:48px 1fr;gap:10px;margin:12px 0 17px 18px;padding-left:0;border-left:4px solid}
+.lineLeg>*{position:relative;left:-20px}
+.trainCode{border:3px solid;border-radius:30px;display:grid;place-items:center;height:38px;width:38px;margin-left:-1px;font-weight:750;font-size:.76rem;background:white;color:#163143;font-variant-numeric:tabular-nums}
+.lineLeg>b{align-self:center}
+.lineLeg p{margin:4px 0}
+.lineLeg summary{cursor:pointer;gap:3px;color:#335f83;font-size:.91rem;min-height:37px}
+.lineLeg summary::-webkit-details-marker{display:none}
+.lineLeg details[open] svg{transform:rotate(180deg)}
+.viaList{display:grid;gap:4px;font-size:.89rem;color:var(--muted)}
+.walkStep{font-size:.9rem;background:#f7f3e9;border-radius:10px;padding:10px;gap:10px}
+.railLinks{justify-content:space-between;margin:10px 0 5px;gap:7px}
+.railLinks a{gap:5px;font-weight:650;min-height:44px;font-size:.92rem}
+.subnote{display:block}
+.snapBox,.previewPhoto,.cropWrap{margin:16px 0;border-radius:14px;position:relative;overflow:hidden;background:#f1f6fa}
+.snapBox{flex-direction:column;gap:9px;justify-content:center;min-height:124px;width:100%;border:1px dashed #96afc6;font-size:.97rem;color:#315777}
+.snapBox svg{width:40px;height:40px}
+.previewPhoto img{display:block;width:100%;height:155px;object-fit:contain}
+.previewPhoto button,.cropWrap .rotateBtn{position:absolute;right:7px;bottom:7px;background:#fffffff0;border:1px solid var(--line);z-index:2}
+.cropWrap{display:flex;justify-content:center;align-items:center;padding:8px}
+.cropStage{position:relative;display:inline-block;max-width:100%;touch-action:none;user-select:none;cursor:crosshair;overflow:hidden;border-radius:8px}
+.cropStage img{display:block;max-width:100%;max-height:260px;width:auto;height:auto}
+.cropMask{position:absolute;border:2px solid #ce462d;box-shadow:0 0 0 9999px rgba(14,34,54,.46);pointer-events:none}
+.cropTag{position:absolute;left:4px;top:4px;background:#ce462d;color:white;font-size:.73rem;font-weight:650;padding:2px 6px;border-radius:5px;display:inline-flex;align-items:center;gap:3px}
+.cropTag svg{width:12px;height:12px}
+.cropActions{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px}
+.cropActions .primary{flex:1;min-width:140px}
+.cacheStatus{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 10px;flex-wrap:wrap}
+.routeEstimates{display:grid;gap:7px;background:#f4f8fb;border:1px solid #dbe6f0;border-radius:11px;padding:10px 12px;margin-bottom:12px}
+.routeEstimates>span{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;font-size:.92rem}
+.routeEstimates svg{width:16px;height:16px;color:var(--navy);align-self:center}
+.opTag{font-size:.75rem;font-weight:600;color:#365c7d;background:#edf3f8;padding:1px 6px;border-radius:5px;margin-left:4px}
+.seatList{display:grid;gap:8px;margin:12px 0}
+.seatCard{display:flex;align-items:center;gap:11px;width:100%;padding:12px;border:1px solid #d5dfe9;border-radius:12px;background:#fff}
+.seatCard.selected{border-color:var(--navy);background:#edf5fc;box-shadow:0 0 0 1px var(--navy)}
+.launchPref{display:grid;gap:8px}
+.launchPref .inline{flex-wrap:wrap;gap:6px}
+.snapButtons{gap:10px}
+.snapButtons>*{flex:1}
+.phoneSheet .snapStatus{margin:3px 0 8px;min-height:40px}
+.cameraSheet .warn{margin:6px 0 11px}
+.cameraSheet textarea{display:block;resize:vertical;margin-top:6px}
+.gloss{padding:13px 15px;background:#eff7f4;border-radius:11px;margin:12px 0;max-height:240px;overflow:auto}
+.gloss>b{font-size:.89rem;color:var(--teal)}
+.gloss div{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px;padding-top:7px;border-top:1px solid #dce9e3}
+.translation{background:#eef5ff;padding:14px;border-radius:11px;white-space:pre-wrap;margin-top:10px}
+.privacy{margin-top:12px;display:flex;gap:6px}
+.privacy svg{color:var(--teal);margin-top:2px}
+.deviceHero{gap:14px;background:#f3f7fa;padding:14px;border-radius:14px}
+.deviceHero img{border-radius:14px;box-shadow:0 1px 6px #1a344e16}
+.deviceHero strong{font-size:1.13rem}
+.desktopQR{gap:15px;margin:12px auto}
+.desktopQR img{border:1px solid var(--line);border-radius:11px}
+.desktopQR p{margin-top:6px}
+.fullseg,.prefill{margin-top:17px}
+.installSheet ol{padding-left:1.35em}
+.installSheet li{margin:11px 0}
+.installSheet li svg{width:17px;vertical-align:text-bottom}
+.prefill{display:grid;gap:7px}
+.installSheet small{margin-top:8px;display:block}
+.transitFromItem{margin:9px 0}
+@media(max-width:670px){
+.quickTools{margin:10px 0;border-radius:12px}
+.quickTools+.days{margin-top:10px}
+.quickTools button{font-size:.89rem;min-height:46px;gap:5px}
+.quickTools svg{width:18px}
+.phoneSheet .seg button{padding-inline:9px}
+.phoneSheet .primary,.phoneSheet .outline{font-size:.94rem}
+.desktopQR{display:none}
+}
+@media(max-width:365px){
+.quickTools button{flex-direction:column;gap:1px;min-height:57px}
+.seg button{font-size:.84rem}
+.phoneSheet .seg button{padding-inline:6px}
+.railActions .primary{padding:0 6px}
+.railActions .primary svg{display:none}
+}
+.shareCard{display:grid;gap:10px;padding:14px;border:1px solid #d5dfe9;border-radius:13px;background:#f7fafd}
+.shareCard .inline{flex-wrap:wrap;margin:2px 0 0;gap:8px}
+.accessBlock{max-width:620px;margin:28px auto;display:grid;gap:12px}
+.accessBlock .inline{flex-wrap:wrap;gap:10px}
+.timedEntry{display:grid;grid-template-columns:4.7rem minmax(0,1fr);gap:.65rem;align-items:start;border-bottom:1px solid var(--line);padding:.85rem 0}
+.timedEntry .entry{padding:.25rem 0;min-height:44px;min-width:0}
+.timedEntry .entry::before,.timedEntry .entry::after{display:none}
+.timeSlot{display:flex;gap:.2rem;justify-content:center;align-items:center;border-radius:.55rem;min-height:44px;color:#173c5c;background:#eaf2f6;font-weight:700;font-size:.9rem;font-variant-numeric:tabular-nums}
+.timeSlot svg{width:14px;height:14px}.timeSlot.unscheduled{background:white;border:1px dashed #92a5b0}
+.photoResult{margin:1rem 0}.photoViewport{max-height:62dvh;overflow:auto;border-radius:.75rem;background:#e5e9eb;overscroll-behavior:contain}
+.photoSurface{position:relative;min-width:100%}.photoSurface img{display:block;width:100%;height:auto}.photoSurface svg{position:absolute;inset:0;width:100%;height:100%;font-family:system-ui,sans-serif;font-weight:600}.photoSurface g{cursor:pointer}
+.lineTranslate,.lineEdit{display:grid;gap:.55rem;padding:.8rem 0}.lineTranslate small{line-height:1.5}
+.photoResult summary{padding:.8rem 0;cursor:pointer;font-weight:650}.ocrPair{display:flex;width:100%;gap:.8rem;padding:.6rem;text-align:start;border-top:1px solid var(--line)}.ocrPair span span,.ocrPair b{display:block;overflow-wrap:anywhere}.lineEdit input{width:100%;font-size:1rem}
+
+.timedEntry{grid-template-columns:clamp(6.6rem,22vw,8.4rem) minmax(0,1fr)}
+.timeSlot{padding:.4rem .2rem;line-height:1.4;text-align:center}.timeSlot span{overflow-wrap:anywhere}
+.timeFields{border:0;padding:0;margin:0;min-width:0}.timeFields legend{padding:0;margin-bottom:.5rem;font-weight:650}
+.timeFields input[type=time]{min-width:0;width:100%;font-variant-numeric:tabular-nums}
+.editform .timeFields .overnight{display:flex;align-items:center;gap:.45rem;min-height:44px;font-weight:500}
+.timeFields .overnight input{width:1rem;height:1rem;min-height:0}
+.railModes{margin:.55rem 0 1rem}.railDirectory{padding:.7rem .85rem;border:1px solid var(--line);border-radius:12px;margin:.7rem 0}
+.railDirectory summary{cursor:pointer;font-weight:650;line-height:1.7}.railDirectory summary small{display:block;margin-left:1rem;color:#526677;font-weight:400}
+.railDirectory label{display:block;margin:.7rem 0;font-size:.95rem}.railDirectory select{display:block;width:100%;min-height:44px;margin:.25rem 0}
+
+.fujiStrip{padding:14px 18px;margin:14px 0 18px;display:grid;gap:12px}
+.fujiTopRow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.fujiStatusBadges{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fujiStatusBadges .tag{display:inline-flex;align-items:center;gap:4px}
+.fujiStatusBadges .tag svg{width:14px;height:14px}
+.fujiUpdated{font-size:.8rem;color:var(--muted)}
+.fujiQuickBtns{gap:6px;flex-wrap:wrap}
+.fujiQuickBtns .tiny{min-height:36px;padding:4px 9px;border:1px solid #dce5ee;border-radius:9px;background:#f8fafc}
+.fujiSummaryGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fujiMiniCard{border:1px solid #e4ebf1;border-radius:12px;padding:11px 13px;background:#fbfcfe;display:grid;gap:5px;min-width:0}
+.fujiCardHead{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.fujiCardHead>span:first-child{display:inline-flex;align-items:center;gap:5px;font-weight:700;font-size:.93rem}
+.fujiCardHead svg{width:17px;height:17px;color:var(--navy)}
+.fujiBadge{font-size:.8rem;font-weight:700;padding:2px 8px;border-radius:7px}
+.fujiGood{background:#e2f4ec;color:#176b53}
+.fujiMid{background:#fff2d6;color:#935312}
+.fujiLow{background:#fbe8e4;color:#ab3d28}
+.fujiMeta{margin:0;font-size:.86rem;color:var(--ink)}
+.fujiPlanB{margin:0;font-size:.83rem;color:var(--muted)}
+.fujiAlerts{display:grid;gap:8px}
+.fujiAlertItem{display:flex;align-items:flex-start;gap:9px;padding:10px 12px;border-radius:11px;font-size:.87rem}
+.fujiAlertItem.isWarn{background:#fff4e2;color:#7e4312;border:1px solid #f2dbb5}
+.fujiAlertItem.isInfo{background:#eef5fc;color:#1f4a73;border:1px solid #d1e3f4}
+.fujiAlertItem svg{width:18px;height:18px;margin-top:2px}
+.fujiAlertItem b,.fujiAlertItem span{display:block}
+.fujiExpanded{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:14px}
+.fujiNotice{background:#f4f8fb;border-radius:10px;padding:10px 12px;font-size:.84rem;color:#3d5368}
+.fujiSection{display:grid;gap:8px}
+.fujiSection h4{margin:0;font-size:.95rem;color:var(--navy)}
+.fujiNote{margin:0;font-size:.87rem;color:var(--muted)}
+.fujiDaysRow{display:grid;grid-template-columns:repeat(auto-fit,minmax(126px,1fr));gap:8px}
+.fujiDayPill{border:1px solid #dce5ee;border-radius:11px;padding:9px 10px;display:grid;gap:3px;background:#fff;font-size:.81rem}
+.fujiDayPill.isTarget{border-color:var(--navy);background:#f2f7fc}
+.fujiDayPill strong{display:inline-block;padding:1px 6px;border-radius:6px;width:max-content;font-size:.86rem}
+.fujiBackupList{margin:0;padding:0;list-style:none;display:grid;gap:6px;font-size:.87rem}
+.fujiBackupList li{display:flex;align-items:flex-start;gap:7px;color:var(--ink)}
+.fujiBackupList svg{width:16px;height:16px;color:var(--teal);margin-top:3px}
+.fujiLinks{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}
+.fujiLinks a{display:flex;align-items:center;gap:8px;padding:9px 11px;min-height:48px;justify-content:flex-start;white-space:normal;text-align:left}
+.fujiLinks a small{font-size:.76rem;color:var(--muted)}
+.spin{animation:tabispin 1s linear infinite}
+@keyframes tabispin{to{transform:rotate(360deg)}}
+.toolsSheet{display:grid;gap:12px}
+.toolTabs{overflow-x:auto;scrollbar-width:thin}
+.toolTabs button{gap:5px;display:inline-flex;align-items:center;justify-content:center;font-size:.84rem;padding:8px 10px}
+.toolTabs svg{width:16px;height:16px}
+.toolBody{display:grid;gap:12px}
+.packList,.phraseGrid,.packCheckList{display:grid;gap:9px}
+.packItem,.phraseCard,.helperBox{border:1px solid #e1e8ef;border-radius:12px;padding:11px 13px;background:#fbfcfe;display:grid;gap:7px}
+.packHead{display:flex;align-items:flex-start;gap:9px}
+.packActions{flex-wrap:wrap;gap:10px;margin:0}
+.phraseCard{text-align:left}
+.phraseCard .heading{margin:0}
+.jaPreview{font-size:1.12rem;font-weight:700;color:var(--navy)}
+.bigPhraseCard{border:2px solid var(--navy);border-radius:14px;padding:16px;background:#f2f7fc;display:grid;gap:8px}
+.jaHuge{font-size:1.75rem;line-height:1.35;font-weight:800;color:#0e2740;overflow-wrap:anywhere}
+.kanaLine{font-size:1rem;color:#275379;font-weight:600}
+.romajiLine{color:var(--muted)}
+.miniOwner{width:auto;min-height:38px;padding:4px 28px 4px 8px;font-size:.84rem}
+.statPill{border:1px solid #dbe4ec;border-radius:10px;padding:10px 12px;background:#fff;display:grid;gap:2px}
+.statPill strong{font-size:1.25rem;color:var(--navy)}
+.fxCalc label{display:grid;gap:4px;font-size:.85rem;font-weight:600}
+.packCache{background:#f3f6f9;border-radius:10px;padding:11px;font-size:.84rem;max-height:220px;overflow:auto;margin:0}
+.stampWallRoot{display:grid;gap:12px}
+.stampStatsGrid{gap:10px}
+.stampStatsGrid small{display:inline-flex;align-items:center;gap:4px}
+.stampStatsGrid small svg{width:14px;height:14px}
+.stampList{display:grid;gap:10px}
+.stampCard{border:1px solid #dbe4ec;border-radius:12px;padding:11px 12px;background:#fff;display:grid;gap:8px}
+.stampCard.isChecked{border-color:#8cb8a8;background:#f4fbf8}
+.stampCardHead{display:flex;align-items:flex-start;gap:8px}
+.stampCardHead b{display:block;margin-top:4px;font-size:1rem;color:var(--navy)}
+.stampBadges{margin:0;flex-wrap:wrap;gap:6px}
+.stampPlace{display:flex;align-items:center;gap:4px;margin-top:3px;color:#3d5b76}
+.stampPlace svg{width:14px;height:14px;flex:none}
+.stampMembersRow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.stampMemberPill{display:flex;align-items:center;gap:4px;padding:5px 7px;border-radius:8px;background:#f4f7fa;border:1px solid #e1e8ef;font-size:.8rem;min-width:0}
+.stampMemberPill.done{background:#e6f5ee;border-color:#b7decb;color:#145c44}
+.stampMemberPill svg{width:13px;height:13px;flex:none}
+.stampMemberPill .dot{width:8px;height:8px;border-radius:50%;background:#b5c3d0;flex:none}
+.stampMemberPill b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.79rem}
+.stampMemberPill small{margin-left:auto;font-size:.73rem;flex:none}
+.stampActions{margin:0;flex-wrap:wrap;gap:8px}
+.stampAddForm{background:#f5f8fb;padding:10px;border-radius:10px}
+.photoPickerBtn{display:block;cursor:pointer}
+.photoPickerBtn input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.photoPickerBtn span{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border:1px dashed #7f9db8;border-radius:11px;background:#f4f8fc;color:var(--navy);font-weight:600;min-height:46px;text-align:center}
+.photoPickerBtn.disabled{cursor:not-allowed;opacity:.65}
+.photoPreviewBox{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid #cddbe8;border-radius:11px;background:#fff;flex-wrap:wrap}
+.photoPreviewBox img{width:68px;height:68px;object-fit:cover;border-radius:8px;flex:none}
+.photoWallGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.photoWallCard{border:1px solid #dbe4ec;border-radius:12px;overflow:hidden;background:#fff;display:grid;grid-template-rows:auto 1fr auto}
+.photoThumbBtn{position:relative;display:block;width:100%;padding:0;border:0;background:#eef3f7}
+.photoThumbBtn img{display:block;width:100%;height:142px;object-fit:cover}
+.photoZoomHint{position:absolute;right:6px;bottom:6px;width:26px;height:26px;border-radius:7px;background:#0e2740a8;color:#fff;display:grid;place-items:center}
+.photoZoomHint svg{width:14px;height:14px}
+.photoMeta{padding:9px 10px;display:grid;gap:3px;min-width:0}
+.photoMeta b{font-size:.9rem;line-height:1.35;overflow-wrap:anywhere}
+.photoMeta small{font-size:.78rem;color:var(--muted)}
+.photoOwnerActions{padding:0 10px 9px;margin:0;gap:6px;flex-wrap:wrap}
+.photoZoomBox{gap:10px}
+.photoZoomImg{display:block;width:100%;max-height:360px;object-fit:contain;border-radius:10px;background:#0f1f30}
+@media(max-width:670px){
+.fujiStrip{padding:12px 14px;margin:10px 0 14px}
+.fujiSummaryGrid{grid-template-columns:1fr}
+.fujiAlertItem{flex-wrap:wrap}
+.jaHuge{font-size:1.45rem}
+.stampMembersRow{grid-template-columns:1fr}
+.photoWallGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+.packCheckList .task{flex-wrap:wrap;align-items:center}.packCheckList .grow{min-width:130px;flex:1}.packCheckList .task select{width:auto;max-width:120px}.fujiStrip .tag svg{width:16px;height:16px}
+html{scrollbar-gutter:stable}
+.fujiStrip,.fujiExpanded,.fujiSection,.fujiMiniCard,.weatherBody{grid-template-columns:minmax(0,1fr)}
+.fujiStrip *,.rideBlock *{min-width:0;overflow-wrap:anywhere}
+.weatherSheet{width:min(720px,94vw);max-height:86dvh;overflow:auto;margin:auto;background:white}
+.weatherHead,.weatherActions,.rideTop{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.weatherHead{position:sticky;top:0;z-index:2;background:#fff;padding:10px 16px;border-bottom:1px solid var(--line)}
+.weatherBody{display:grid;padding:16px;gap:14px}
+.weatherSheet .inline,.fujiQuickBtns{flex-wrap:wrap;gap:8px}
+.weatherSheet .outline,.weatherSheet .tiny,.fujiQuickBtns button{max-width:100%;white-space:normal;height:auto;padding-block:8px;line-height:1.45}
+.weatherSheet svg,.fujiQuickBtns svg{flex:none;width:17px;height:17px}
+.weatherSheet .fujiLinks{grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr))}
+.weatherSheet .fujiDaysRow{grid-template-columns:repeat(auto-fit,minmax(min(100%,124px),1fr))}
+.rideBlock{padding:14px 18px;margin:0 0 14px}
+.rideBlock small{color:var(--muted)}
+.rideBlock h3{margin:0 0 5px;font-size:1rem}
+.rideBlock form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));align-items:end;gap:12px;margin-top:12px}
+.rideBlock input{width:100%;display:block;max-width:100%}
+@media(max-width:520px){.weatherBody{padding:12px}.weatherSheet .inline{display:grid;grid-template-columns:minmax(0,1fr)}.weatherSheet .inline button{width:100%}.fujiQuickBtns{width:100%;display:flex}.fujiQuickBtns button{flex:1}}
+
+/* Daily itinerary */
+.daycols.columns{display:grid;grid-template-rows:auto;align-items:start}
+.daycols>.dayStack,.daycols>aside{grid-row:auto;min-width:0;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.daycols>aside{grid-column:2}
+.daycols>aside>*{margin:0}
+.dayStack .daypanel{padding:18px var(--p) 8px}
+.dayStack .heading,.dayActions,.extraRide summary{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dayStack .heading{justify-content:space-between}
+.dayStack .heading h2{font-size:1.25rem;margin:3px 0 0}
+.dayStack .heading .primary{border-radius:22px;font-size:.9rem;padding:0 12px;min-height:38px}
+.dayStack .timeline{margin:12px 0 0}
+.dayStack .timedEntry{grid-template-columns:54px minmax(0,1fr);gap:8px;align-items:center;padding:8px 0;border-color:#edf0f2}
+.dayStack .timeSlot{display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:0;border:0;background:none;font-size:.96rem}
+.timeSlot small,.timeSlot span{font-size:.82rem;font-weight:500;color:#647688}
+.dayStack .entry{display:flex;align-items:center;gap:11px;width:100%;border:0;box-shadow:none;background:none;padding:6px 0}
+.dayStack .entry:hover{background:#f7fafc}
+.dayStack .entry .body{gap:2px}
+.dayStack .eventname{flex-wrap:nowrap;gap:6px}
+.dayStack .eventname b{font-weight:600;font-size:1rem;line-height:1.45;text-align:left}
+.stopIcon{width:19px;height:19px;flex:none;color:#32849a}
+.stopIcon.cat2{color:#ce6b3b}.stopIcon.cat3{color:#8063aa}.stopIcon.cat1{color:#23856d}
+.stopInfo{display:flex;align-items:center;gap:6px;min-width:0}
+.stopInfo:empty{display:none}
+.stopInfo span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.stopInfo svg{width:15px;height:15px;flex:none}
+.stopInfo em{font-style:normal;color:#995616;flex:none}
+.dayStack .chev{width:15px}
+.mealsExtra summary,.extraRide summary{cursor:pointer;padding:13px 0;font-size:.9rem;color:var(--muted)}
+.extraRide summary{padding:8px 12px}
+.extraRide summary span{margin-left:auto}
+.extraRide summary:after{content:'＋'}.extraRide[open] summary:after{content:'−'}
+.extraRide summary svg{width:17px}
+.dayStack .dayfoot{padding:4px 0}
+main .hero{min-height:130px;padding:20px 4%;background-position:center 40%}
+.hero h1{font-size:2.15rem;margin:0 0 6px}
+.hero .eyebrow{display:none}
+main .days{margin:12px 0 16px;gap:6px}
+main .days button{min-width:0;padding:9px 6px;text-align:center;justify-items:center;box-shadow:none;border-radius:12px}
+main .days strong{font-size:1rem}
+main .days button>span{font-size:.79rem}
+@media(max-width:920px){
+.daycols.columns{grid-template-columns:minmax(0,1fr)}
+.daycols>aside{grid-column:1}
+main .days{display:flex;overflow-x:auto}
+main .days button{min-width:88px}
+main .hero{min-height:102px;padding:12px 16px}
+.hero h1{font-size:1.65rem}
+.hero .meta{font-size:.76rem;gap:6px}
+.dayStack .timedEntry{grid-template-columns:45px minmax(0,1fr);gap:6px}
+.dayStack .entry{gap:8px}
+.dayStack .heading{gap:4px}
+.dayActions{gap:7px}
+.dayActions .ink{font-size:.84rem}
+.dayStack .heading .primary{padding:0 9px;font-size:.83rem}
+.dayStack .heading .kicker{letter-spacing:.04em;font-size:.73rem}
+.dayStack .daytitle{font-size:1.1rem}
+}
+.dayStack .timedEntry:has(.grip){grid-template-columns:48px minmax(0,1fr) 32px;gap:6px;border:0;padding:4px 0;align-items:center}
+.dayStack .timedEntry:has(.grip) .chev{display:none}
+.grip{touch-action:none;user-select:none;cursor:grab;display:grid;place-items:center;width:32px;height:44px;color:#65798c;background:none}
+.reorder{position:relative}
+.stepBtns{position:absolute;right:0;top:100%;z-index:5;display:flex;background:white;padding:5px;border-radius:12px;box-shadow:0 3px 16px #1234}
+.stepBtns button{white-space:nowrap;min-height:42px;display:flex;align-items:center;gap:3px;padding:0 10px}
+.moving{background:#e5f2fb;opacity:.72}
+.dropBefore{box-shadow:inset 0 3px var(--teal)}.dropAfter{box-shadow:inset 0 -3px var(--teal)}
+.sortHint,.leg form{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.sortHint{justify-content:space-between;color:#93611f;font-size:.82rem}
+.leg{margin-left:52px;color:#55707f;font-size:.82rem}
+.leg summary{list-style:none;display:flex;gap:6px;align-items:center;min-height:31px;cursor:pointer;flex-wrap:wrap}
+.leg summary::-webkit-details-marker{display:none}
+.leg summary:after{content:'';height:1px;flex:1;background:#e1e8ee}
+.leg summary b{color:#ae4f2e}
+.leg[open] summary span{transform:rotate(90deg)}
+.leg>div{background:#f5f8fa;border-radius:10px;padding:10px;overflow-wrap:anywhere}
+.leg small{font-size:.8rem}
+.leg a{display:flex;align-items:center;min-height:40px;color:var(--teal)}
+.leg input{width:84px;min-width:0;padding:8px}
+main>.fujiStrip{padding:6px 12px;margin:0 0 12px;gap:4px}
+main>.fujiStrip .fujiQuickBtns{display:flex;gap:5px}
+main>.fujiStrip .fujiQuickBtns button{padding:5px 8px;min-height:38px;white-space:nowrap}
+@media(max-width:730px){
+main>.fujiStrip{padding:0;background:none;border:none;box-shadow:none}
+.fujiTopRow .fujiStatusBadges{display:none}
+main>.fujiStrip .fujiQuickBtns{width:100%;flex-wrap:nowrap}
+main>.fujiStrip .fujiQuickBtns button{flex:1;font-size:.8rem;gap:3px;padding:4px 2px;background:white}
+.fujiQuickBtns svg{width:15px}
+.leg{margin-left:38px}
+}
+@media(max-width:355px){main>.fujiStrip .fujiQuickBtns button{font-size:.75rem}}
+.dayStack .timedEntry:has(.grip){grid-template-columns:45px minmax(0,1fr) 44px;gap:4px}
+.grip{width:44px;height:44px}
+.dayStack .timedEntry.happening{background:#edf8f4;box-shadow:inset 3px 0 #18735e;border-radius:8px;padding-left:6px}
+.stopInfo strong{color:#11634d;white-space:nowrap}
+.favorites{border-top:1px solid var(--line);margin-top:6px}
+.favorites summary{list-style:none;display:flex;align-items:center;gap:8px;cursor:pointer;color:var(--navy);font-size:.91rem;font-weight:600;min-height:44px}
+.favorites summary::after{content:'＋';margin-left:auto}
+.favorites[open] summary::after{content:'−'}
+.favorites small,.localFiles small{display:block;line-height:1.55}
+.favItem{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:6px;border-top:1px solid var(--line)}
+.favItem button:nth-child(2){text-align:left;overflow-wrap:anywhere;font-weight:600}
+.favItem .ink{font-size:.83rem}
+.favItem.picked{background:#eef7f5}
+.pickDays{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:10px 0}
+.pickDays button{min-height:36px;border-radius:8px;background:#ecf2f7;color:var(--navy);font-size:.88rem}
+.pickDays .targetDay{background:var(--teal);color:white}
+.localFiles{border:1px solid var(--line);padding:12px;border-radius:12px;margin:14px 0}
+.localFiles .heading{gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.localFiles h3{font-size:.96rem;margin:0}
+.localFiles .outline{font-size:.86rem;padding:6px 10px;min-height:36px}
+.localFiles input[hidden]{display:none}
+.localFiles a{display:flex;align-items:center;gap:10px;padding:8px 0;color:var(--navy);overflow-wrap:anywhere}
+.localFiles img{width:56px;height:56px;object-fit:cover;border-radius:7px;flex:none}
+.localFiles [role=status]{color:var(--teal);font-size:.84rem}
+.planner{margin:12px 0 6px}
+.planBar{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-radius:12px;background:#f1f6f8;padding:3px}
+.planBar button,.planBar a,.planBody a{display:flex;align-items:center;justify-content:center;gap:5px;min-height:40px;font-size:.88rem;border-radius:9px;color:var(--navy);text-decoration:none}
+.planBar [aria-expanded=true],.planBar a:hover,.planBar button:hover{background:white;box-shadow:0 1px 4px #163c6018;color:var(--teal)}
+.planner svg{width:16px;height:16px;flex:none}
+.planBody{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;font-size:.9rem;overflow-wrap:anywhere;padding:14px 6px;border-bottom:1px solid var(--line)}
+.planBody a{color:var(--teal);justify-content:start;text-align:left;padding:7px 0}
+.planBody p,.planBody small,.stayChoices small{font-size:.82rem;line-height:1.6}
+.planBody ol{margin:0;padding-left:24px}
+.planBody li{padding:5px 0}.planBody li svg{width:13px;vertical-align:middle;color:#738595}
+.planBody .different,.stayRow strong,.planBody>strong{color:var(--teal)}
+.different del{color:var(--muted)}
+.stayRow{display:flex;justify-content:space-between;text-align:left;align-items:center;gap:8px;min-height:42px;border-bottom:1px solid var(--line)}
+.stayRow strong{white-space:nowrap}
+.stayChoices{grid-column:1/-1}
+.stayChoices div{display:flex;flex-wrap:wrap;gap:8px;margin:5px 0}
+.stayChoices button{background:#edf5f5;color:var(--teal);padding:7px 12px;border-radius:8px;font-weight:600}
+@media(max-width:440px){.planBar button,.planBar a{font-size:.78rem;gap:3px;padding:0}.planBar svg{width:14px}}
+@media(max-width:355px){.planBar svg{display:none}}
+.depart{margin:12px 0;padding:14px;background:#f2f7fa;border:1px solid #dce6ee;border-radius:14px;color:var(--navy);font-variant-numeric:tabular-nums;min-width:0;overflow-wrap:anywhere}
+.depHead,.depOptions,.depLinks{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:.85rem}
+.depOptions{margin:8px 0}.depOptions label{display:flex;gap:6px;align-items:center;white-space:nowrap}.depOptions select,.depOptions input{width:auto;max-width:100%;min-width:0;padding:6px;font-size:.9rem}
+.depart h3{font-size:1.28rem;color:#096656;margin:9px 0 2px}
+.depart details{background:white;border-radius:9px;margin:7px 0;padding:0 10px}
+.depart summary{padding:11px 0;font-size:.94rem;cursor:pointer;font-weight:650}
+.depLeg{display:grid;gap:3px;border-left:3px solid;padding-left:9px;font-size:.87rem;margin-bottom:9px}
+.depart details[open]{padding-bottom:3px}
+.depart small,.depart p{display:block;line-height:1.55;font-size:.8rem}
+.depart p{margin:8px 0;font-weight:600}
+.depLinks{margin:10px 0;justify-content:flex-start;gap:10px}
+.depart a{color:#176082;text-decoration:underline}
+.stampWallRoot,.stampWallRoot *{min-width:0;overflow-wrap:anywhere}
+.stampWallRoot .cacheStatus{flex-wrap:wrap}
+
+/* Station-to-station comparison */
+.metroSheet .priorities{margin-top:12px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+.metroSheet .priorities button{padding:5px 0;font-size:clamp(.78rem,3.6vw,.9rem);min-height:42px}
+.metroSheet .priorities button[aria-pressed=true]{background:#18495b;color:white}
+.metroSheet .railActions{margin:8px 0 12px}
+.metroSheet .railActions .primary{width:100%;max-width:none}
+.trainSearch{font-variant-numeric:tabular-nums;color:var(--navy);border-top:1px solid var(--line);padding-top:8px}
+.trainSearch>.depHead strong{display:inline-flex;align-items:center;gap:4px}
+.trainSearch .depOptions{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:6px}
+.trainSearch .depOptions:has(select){grid-template-columns:repeat(2,minmax(0,1fr))}
+.trainSearch .depOptions label{font-size:.82rem;gap:4px}
+.trainSearch .depOptions select,.trainSearch .depOptions input{width:100%;min-height:42px;background:#fff;border-radius:9px;box-sizing:border-box;color:var(--navy)}
+.trainSearch .depOptions select{padding:4px 1px;flex:1;text-align:center}
+.compareMeta,.trainSearch>.depLinks,.trainSearch>small,.tripHint small{font-size:.79rem;line-height:1.6;color:#536a7e;display:block}
+.compare19{display:grid;gap:6px;margin:6px 0}
+.choice19{display:grid;gap:2px;position:relative;text-align:left;width:100%;border:1px solid #d3e0e6;border-radius:12px;background:white;padding:9px 12px;color:var(--navy)}
+.choice19[aria-pressed=true]{background:#eff9f6;border-color:#21836e;box-shadow:inset 0 0 0 1px #21836e}
+.choiceTag{font-size:.79rem;font-weight:650;color:#456884}
+.choice19[aria-pressed=true] .choiceTag{color:#096656}
+.choice19[aria-pressed=true] .choiceTag:after{content:'✓';float:right;font-size:.94rem}
+.compareNumbers{display:grid;grid-template-columns:auto 1fr auto;font-size:.86rem;align-items:baseline;gap:2px 6px}
+.compareNumbers strong{font-size:1.05rem}
+.compareNumbers span:first-of-type{text-align:center}
+.compareNumbers small{grid-column:1/-1;font-size:.79rem}
+.savings19,.warn19,.tripHint,.skipNotice{font-size:.86rem;padding:8px 11px;color:#155c51;background:#edf8f4;border-radius:9px;line-height:1.6;margin:7px 0}
+.tripHint{background:#f3f6f9;color:var(--navy)}
+.trainSearch .warn19,.skipNotice{background:#fff1df;color:#90400e}
+.depart small.tight19,.depart .tight19{color:#9f410b;font-weight:650}
+.trainSearch .depart{padding:12px;margin:9px 0}
+.trainSearch .depart h3{margin:3px 0 0}
+.trainSearch .depart details.stops19{padding:0;margin:0;color:#46667e;font-size:.82rem}
+.trainSearch details.stops19 summary{padding:6px 0;font-size:.81rem;font-weight:550}
+.trainSearch .depLeg{margin-bottom:7px;padding-bottom:3px}
+.trainSearch .ink,.legRail{min-height:42px;display:inline-flex;align-items:center;gap:5px}
+.trainSearch .ink svg{width:16px;height:16px}
+.trainSearch>.depLinks{display:flex;justify-content:flex-start;gap:4px 15px;margin:8px 0}
+.trainSearch a{color:#1f627f;text-decoration:underline;text-underline-offset:3px;padding:6px 0;font-size:.84rem}
+.price19{font-size:.86rem;margin:8px 0;border:1px solid var(--line);border-radius:10px;padding:0 12px}
+.price19 summary{padding:12px 0;font-weight:650;cursor:pointer}
+.price19[open]{padding-bottom:12px}
+.price19 p{margin:0 0 6px}
+.price19 small{display:block;font-size:.82rem}
+.leg .legRail{display:flex;margin-right:auto;font-size:.9rem}
+@media(max-width:365px){
+ .trainSearch .depOptions label,.trainSearch>.depHead{font-size:.77rem}
+ .trainSearch .depOptions select{font-size:.82rem}
+ .compareNumbers strong{font-size:.94rem}
+ .trainSearch .depart summary{font-size:.86rem}
+ .trainSearch .depart{padding:9px}
+}
+.metroSheet .railOnline{white-space:normal;text-align:center;line-height:1.5;padding:9px 12px;overflow-wrap:anywhere}
+.metroSheet .railOnline svg{flex-shrink:0}
+.luggage19{display:flex;align-items:center;gap:7px;color:#345567;font-size:.85rem;min-height:40px}
+.luggage19 input{width:17px;height:17px;accent-color:#166755;margin:0}
+.deadline19{border-block:1px solid var(--line);padding:7px 0;margin:4px 0 9px;color:#1b586a;font-size:.86rem}
+.deadline19 summary{padding:4px 0;cursor:pointer;font-weight:650}
+.deadline19 .depOptions{display:flex;flex-wrap:wrap;justify-content:start;gap:4px 12px}
+.deadline19 input[type=time]{width:auto}
+.deadline19 p{margin:6px 0 3px;line-height:1.6}
+.deadline19 small{font-size:.79rem}
+.railMemo{margin:8px 0;padding:0 12px;background:#f3f7fc;border-radius:11px;font-size:.86rem;color:var(--navy)}
+.railMemo summary{padding:10px 0;font-weight:650;cursor:pointer}
+.railMemo summary svg{vertical-align:middle}
+.railMemo b,.railMemo small{display:block;margin:3px 0;font-size:.82rem}
+.railMemo b{color:#974410}
+.railMemo details{border-top:1px solid var(--line);margin-top:6px}
+.railMemo p{white-space:pre-line;line-height:1.6;font-variant-numeric:tabular-nums}
+
+/* Japan-time overview, delay review and departure checklist */
+.focusDeck,.focusSheet{font-size:14px;line-height:1.55;min-width:0;overflow-wrap:anywhere}
+.focusDeck{margin:0 0 12px;border:1px solid #d3e4e5;border-radius:17px;background:#fff;overflow:hidden}
+.focusBar,.delayChoose,.checkFilters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+.focusBar{padding:4px;background:#edf6f4}
+.focusBar button,.delayChoose button,.checkFilters button,.focusTrim{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;font-size:14px;font-weight:700;color:#1c5260;border-radius:12px}
+.focusBar button:hover,.focusBar button[aria-expanded=true],.delayChoose button[aria-pressed=true],.checkFilters button[aria-pressed=true]{background:#174d56;color:#fff}
+.focusDeck svg,.focusSheet svg{width:17px;height:17px;flex:none;vertical-align:middle}
+.focusBody,.focusSheet,.checkLine,.deltaLine{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+.focusBody{padding:12px 18px 4px}
+.focusBody small,.focusSheet small,.focusSheet p{display:block;font-size:13px;color:#536879;margin:0}
+.focusTop,.focusStop,.focusLinks,.focusUnset button,.checkLine>div,.focusActions{display:flex;justify-content:space-between;align-items:center;gap:9px;flex-wrap:wrap}
+.focusTop label{display:inline-flex;gap:6px;align-items:center;font-size:13px;font-weight:500}
+.focusTop input[type=time]{min-width:0;width:auto;border:1px solid var(--line);background:#fff;padding:4px 8px;font-size:16px;min-height:44px;border-radius:9px}
+.focusStop{width:100%;border-top:1px solid var(--line);padding:10px 0 1px;flex-wrap:nowrap}
+.focusStop span{min-width:0;display:grid;gap:3px}
+.focusStop b{font-size:17px}
+.focusStop strong,.deltaLine strong{color:var(--teal)}
+.focusStop strong{display:flex;align-items:center;font-size:14px;flex:none}
+.focusStop small svg,.deltaLine svg{width:14px;height:14px;margin-right:4px}
+.focusLinks button,.focusUnset summary,.focusUnset button,.focusSheet button,.centerLink,.fujiStatusBadges button.tag{min-height:44px}
+.focusLinks{color:var(--teal);font-weight:700}
+.focusUnset summary{cursor:pointer;padding:10px 0;color:var(--muted)}
+.focusUnset button{width:100%;gap:8px;border-top:1px solid var(--line)}
+.focusUnset button b{color:var(--teal)}
+.focusSheet h2{margin:0 30px 0 0}
+.focusSheet select{display:block;width:100%;min-width:0;max-width:100%;height:46px;margin-top:6px;text-overflow:ellipsis;border-radius:10px;border:1px solid #cbd9de;padding:0 9px;background:white;font-size:16px}
+.delayChoose button,.checkFilters button{background:#eef4f5}
+.checkLine,.deltaLine{gap:5px;padding:12px 0;border-top:1px solid var(--line)}
+.checkLine>b,.deltaLine>b{font-size:15px}
+.focusSheet .focusWarn{display:block;color:#96380f;border-radius:10px;background:#fff2e4;padding:9px 12px;margin:3px 0}
+.focusSheet .focusLate{color:#ab3916;font-weight:700}
+.focusTrim{justify-content:flex-start;color:var(--navy)}
+.focusTrim input{width:20px;height:20px;flex:none;accent-color:var(--teal)}
+.focusActions{justify-content:flex-end;position:sticky;bottom:0;padding:10px 0;background:#fff;border-top:1px solid var(--line);z-index:1}
+.focusActions .primary{flex:1;justify-content:center}
+@media(max-width:500px){
+ .focusBar button,.delayChoose button,.checkFilters button{font-size:13px;gap:4px;padding:0}
+ .focusBody{padding:10px 12px 2px}
+ .focusStop strong{font-size:13px}
+ .focusBar svg{width:15px;height:15px}
+}
+@media(max-width:355px){.focusBar svg{display:none}.focusStop{flex-wrap:wrap}.focusActions button{font-size:13px;padding-inline:10px}}
+.hero .mobileCountdown{display:none}
+@media(max-width:730px){
+ .hero .mobileCountdown{display:inline-block;vertical-align:middle;margin-left:8px;padding:4px 7px;border-radius:8px;background:#fff9edf0;color:#184d53;letter-spacing:0;font-size:12px;font-weight:700}
+ main>.fujiStrip .fujiQuickBtns button{min-height:44px}
+}
+
+/* Travel day controls */
+.travelHub{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(330px,1fr);align-items:center;margin:0 0 16px;background:white;border:1px solid #dce6e8;border-radius:18px;box-shadow:0 2px 7px #163c6006;overflow:hidden}
+.travelHub .focusDeck,.travelHub .fujiStrip{box-shadow:none;border:none;border-radius:0;min-width:0;padding:0;margin:0}
+.travelHub .focusDeck{border-right:1px solid #e1ebed}
+.travelHub .fujiStrip{padding:6px 12px;gap:6px;grid-template-columns:minmax(0,1fr)}
+.travelHub .fujiQuickBtns{width:100%;display:grid;gap:4px;grid-template-columns:1.1fr 1.1fr 1fr}
+.travelHub .fujiQuickBtns .tiny,.travelHub .focusLinks button,.nowTop button,.nowActions button,.weatherLine{display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;overflow-wrap:anywhere}
+.travelHub .fujiQuickBtns .tiny{font-size:13px;background:transparent;border:0;color:#405775;white-space:nowrap;padding:0 3px}
+.travelHub .fujiQuickBtns svg{width:16px}
+.travelHub .focusBody{gap:6px;padding:8px 16px 2px}
+.travelHub .focusBody>:first-child{border:0;padding-top:0}
+.travelHub .focusStop{padding:7px 0 1px}
+.travelHub .focusStop span{gap:1px}
+.travelHub .focusStop small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.travelHub .focusStop small:first-child{font-weight:650;color:var(--teal);font-variant-numeric:tabular-nums}
+.travelHub .focusStop b{line-height:1.4}
+.travelHub .focusLinks{display:flex;gap:4px;padding:0 16px;font-size:13px;align-items:center;justify-content:space-between}
+.travelHub .focusLinks button{color:#275769;font-weight:600}
+.travelHub .focusLinks button:hover,.travelHub .fujiQuickBtns .tiny:hover,.travelHub .weatherLine:hover{background:#eff6f7}
+.nowTop,.nowActions{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.nowTop{padding:4px 14px;background:#edf6f4;color:#185a50;min-height:50px}
+.nowTop small{flex:none;font-weight:650;font-size:13px}
+.nowToggle{min-width:0;font-weight:700;font-size:15px}
+.nowToggle span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.nowToggle[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+.nowTop .toToday{flex:none;font-size:13px;text-decoration:underline;text-underline-offset:4px}
+.nowActions{padding:6px 0 1px}
+.nowActions button,.nowTop .fastAction{flex:1;background:#edf4f6;color:#25556c;border-radius:12px;text-align:center;font-weight:650;padding:6px;font-size:14px;white-space:nowrap}
+.nowTop .fastAction{flex:none;padding-inline:14px}
+.nowActions .fastAction,.nowTop .fastAction{background:#17685c;color:white}
+.weatherLine{font-size:13px;color:#34526b;background:#f5f8fc;padding:5px 10px;border-radius:10px;flex-wrap:wrap;word-break:break-word}
+.weatherLine svg{width:16px;color:#af7020}
+.travelHub .fujiAlerts{padding-bottom:6px}
+main .days .isToday:not(.selected){outline:2px solid #237966;outline-offset:-2px}
+.hero .mobileCountdown{display:inline-block;margin-left:12px;vertical-align:middle;background:#fff9edeb;font-size:13px;letter-spacing:0;padding:4px 8px;color:#184d53;border-radius:8px}
+#wholeDay{scroll-margin-top:84px}
+.dayStack .dayActions button,.dayStack .timeSlot,.dayStack .leg summary,.skipAction,.adoptMore summary,.omittedStops button,.joinedStop,.ideas .actions button{min-height:44px}
+.dayStack .leg summary{margin-block:0}
+.dayStack .timedEntry:target{background:#edf6f4}
+.orderTray,.omittedStops{padding:9px 12px;border-radius:14px;background:#eef6f5;color:#225953;font-size:14px}
+.orderTray,.omittedStops>div{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
+.orderTray{position:sticky;top:68px;z-index:4;box-shadow:0 2px 6px #1931410d}
+.orderTray span,.omittedStops span{flex:1;min-width:100px;overflow-wrap:anywhere}
+.orderTray button{min-height:44px}
+.reordering .entry:disabled{opacity:1}
+.omittedStops{margin:12px 0;background:#f5f7fa;color:#556a7a}
+.adoptMore summary{padding:10px 0;cursor:pointer;font-size:14px;font-weight:600;color:var(--teal)}
+.adoptMore[open]{display:grid;gap:12px}
+.adoptMore[open]>:not(summary){margin-bottom:10px}
+.fastBill{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.fastBill h2{margin:0 36px 2px 0}
+.fastBill label,.billTotal span{display:grid;gap:6px;font-size:14px;font-weight:600;min-width:0}
+.fastBill input{font-size:16px;min-width:0;width:100%;min-height:46px;border:1px solid #cbd7df;border-radius:11px;padding:9px 10px;background:white}
+.billTotal{display:flex;gap:10px;align-items:center;background:#eff7f5;border-radius:14px;padding:14px;color:#14554b}
+.billTotal input{font-size:30px;min-height:50px;font-weight:700;letter-spacing:-.8px;padding:0 1px;border:none;background:transparent;font-variant-numeric:tabular-nums}
+.billTotal input::-webkit-inner-spin-button,.billTotal input::-webkit-outer-spin-button{appearance:none}
+.billTotal label{flex:1;gap:0}
+.billTotal div{display:flex;gap:2px;background:white;border-radius:12px;padding:3px}
+.billTotal button{min-height:44px;min-width:44px;text-align:center;font-weight:700;border-radius:10px;font-size:14px}
+.billTotal button[aria-pressed=true]{background:#17685c;color:white}
+.billWho,.billSubmit,.yenDetails label{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.billWho{color:var(--ink);font-size:15px;min-height:54px}
+.billWho span{display:grid;gap:3px;flex:1;min-width:0;overflow-wrap:anywhere}
+.billWho small,.yenDetails p{font-size:13px;color:#526679}
+.billWho svg{flex:none;width:19px;color:var(--teal)}
+.yenDetails{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:9px}
+.yenDetails input{width:56%}
+.billSubmit{position:sticky;bottom:0;z-index:1;background:white;padding:8px 0 0}
+.billSubmit button{min-height:46px}
+.billSubmit .primary{flex:1;justify-content:center}
+@media(max-width:850px){
+ .travelHub{display:block}
+ .travelHub .focusDeck{border-right:none}
+ .travelHub .fujiStrip{padding:2px 8px;border-top:1px solid #e4ebef}
+ .travelHub .focusLinks,.nowTop{padding-inline:12px}
+ .travelHub .focusBody{padding-inline:12px}
+ .travelHub .focusLinks button,.nowActions button,.travelHub .fujiQuickBtns .tiny{gap:4px;font-size:13px}
+ .nowTop .fastAction{padding:3px 10px}
+ main .hero.inTrip{min-height:54px;padding:10px 14px;background-position:center 45%}
+ .hero.inTrip h1{margin:0;font-size:1.25rem}
+ .hero.inTrip .meta{display:none}
+ .orderTray span{flex-basis:100%}
+ .orderTray{gap:4px;top:62px}
+}
+@media(max-width:420px){
+ .travelHub .focusLinks svg,.nowActions button:last-child:nth-child(3) svg{display:none}
+ .travelHub .fujiQuickBtns svg{width:14px}
+ .nowActions button{padding:5px 3px}
+ .dayStack .dayActions{gap:10px}
+ .dayStack .heading:has(.dayActions .ink:nth-child(2)) .dayActions{flex:1 1 100%;justify-content:space-between}
+ .billTotal{padding:9px}
+ .billTotal input{font-size:24px}
+ .billSubmit .primary{font-size:14px;padding-inline:10px}
+}
+@media(max-width:360px){
+ .nowActions svg,.travelHub .fujiQuickBtns svg{display:none}
+ .travelHub .focusLinks{font-size:12px}
+ .travelHub .focusLinks button{font-size:12px}
+ .nowTop .fastAction{font-size:13px}
+ .nowToggle{font-size:14px}
+ .billTotal input{font-size:20px}
+}
+.nextRoute,.fastShare>div{display:flex;gap:8px}
+.nextRoute a,.nextRoute button{display:flex;align-items:center;justify-content:center;gap:5px;color:#185a50;min-height:44px;font-size:14px;font-weight:650;flex:1;text-decoration:none}
+.focusBody .departHint{color:#875220;font-weight:600}
+.focusBody .nextStop b{font-size:1.22rem}
+.focusBody .atStop b{font-size:.94rem;color:#435971}
+.travelHub .focusLinks .pendingBillLink{color:#995616}
+.nowActions{gap:8px;padding:1px 0}
+.nowActions button,.billSubmit .primary{min-height:52px}
+.orderLock{display:grid;place-items:center;color:#59788c}
+.fastShare{display:grid;gap:7px;font-size:14px}
+.fastShare button{min-width:0;flex:1;padding:5px;text-align:center;min-height:44px;border-radius:11px;background:#eff3f6;color:var(--navy);overflow-wrap:anywhere}
+.fastShare button[aria-pressed=true]{background:#186a5e;color:white}
+.fastShare button:disabled{opacity:.88}
+.fastBill .billWho[aria-expanded=true] svg:last-child{transform:rotate(90deg)}
+.editform .focusWarn{font-size:14px;padding:9px;background:#fff2e7;color:#813807;border-radius:9px}
+@media(max-width:395px){
+ .nowActions svg,.focusLinks svg{display:none}
+ .nowActions{gap:6px}
+ .travelHub .focusLinks{padding-inline:9px}
+ .travelHub .focusLinks button{font-size:12px}
+}
+
+/* Today, and the four work lists for the whole trip */
+.travelHub{align-items:stretch;grid-template-columns:minmax(0,1.35fr) minmax(372px,1fr)}
+.travelHub .focusDeck{display:flex;flex-direction:column;justify-content:center}
+.travelHub .focusBody{padding:10px 18px 6px;gap:9px}
+.travelHub .focusStop{min-height:50px;padding:8px 0 0;flex-wrap:nowrap}
+.travelHub .focusStop b{overflow-wrap:anywhere;text-align:left}
+.travelHub .focusStop>span{text-align:left}
+.travelHub .focusStop>strong{font-variant-numeric:tabular-nums}
+.tripDepart{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px;background:#eff7f4;color:#195c53;border-radius:11px;padding:9px 12px;line-height:1.5;font-variant-numeric:tabular-nums}
+.tripDepart b{font-size:15px}
+.tripDepart span{font-size:13px}
+.tripDepart.hurry{background:#fff3e3;color:#914812}
+.liveActions{display:flex;gap:7px}
+.liveActions a,.liveActions button{min-width:0;flex:1;display:flex;justify-content:center;align-items:center;gap:5px;min-height:48px;background:#eef3f8;color:var(--navy);border-radius:11px;padding:6px 4px;text-decoration:none;font-weight:700;font-size:15px}
+.liveActions a,.liveActions button:only-child,.liveActions button:last-child:nth-child(2){color:white;background:#116958}
+.liveActions a:hover{background:#0c594d}
+.travelHub .focusLinks{padding:0;gap:4px;flex-wrap:nowrap}
+.travelHub .focusLinks button{min-width:0;font-size:14px;flex:1;border-radius:8px;color:#35526a;padding:3px 0}
+.travelHub .focusLinks button:last-child{color:#116958}
+.travelHub .focusUnset{border-top:1px solid var(--line)}
+.travelHub .focusUnset summary{display:list-item;padding:11px 0 6px}
+.tripSide{min-width:0;display:flex;flex-direction:column;justify-content:center;gap:4px}
+.tripStatus{padding:14px 16px 5px;color:var(--navy)}
+.tripStatus>div:first-child{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;margin-bottom:8px}
+.tripStatus strong{font-size:14px}
+.tripStatus small{font-size:12px;color:#5d7183}
+.statusRow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-radius:12px;background:#f6f8fb;padding:7px 0}
+.statusRow button{min-width:0;display:grid;justify-items:center;align-content:center;gap:3px;padding:3px 1px;color:#627688;font-size:13px;min-height:54px;line-height:1.3}
+.statusRow button+button{border-left:1px solid #dde5eb}
+.statusRow button span{display:flex;align-items:center;gap:5px}
+.statusRow b{font-size:18px;color:inherit;font-variant-numeric:tabular-nums}
+.statusRow svg{width:16px;height:16px}
+.statusRow button.hasWork{color:#154c64;font-weight:600}
+.statusRow .hasWork b{color:#92520e}
+.statusRow button:hover{background:#e6efef}
+.tripSide .fujiQuickBtns{border-top:1px solid var(--line);padding-top:3px}
+.outstanding .lineItem b,.outstanding .lineItem small{display:block;overflow-wrap:anywhere}
+.outstanding .lineItem{text-align:left;gap:10px;min-height:60px}
+.outstanding .lineItem svg{color:var(--teal)}
+.forecastLead{color:#146253;font-size:1.04rem;font-weight:700;margin:.2rem 0;line-height:1.5}
+#wholeDay[hidden]{display:none}
+.foldHeader{min-width:0;width:100%;display:flex;align-items:center;gap:10px;font-size:15px;color:var(--navy);background:white;min-height:54px;padding:9px 14px;text-align:left;border-radius:14px;border:1px solid #dce6e8}
+.foldHeader svg{width:18px;height:18px;color:var(--teal);flex-shrink:0}
+.foldHeader span{margin-left:auto;text-align:right;font-size:13px;color:#516779}
+.foldHeader[aria-expanded=true] svg:last-child{transform:rotate(180deg)}
+.undoToast{display:flex;align-items:center;gap:16px;font-size:14px;padding:4px 8px 4px 16px}
+.undoToast span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.undoToast button{min-height:44px;flex:none;padding:0 8px;display:flex;align-items:center;gap:5px;font-weight:bold;color:#abf4df}
+.undoToast svg{width:16px}
+.dayStack .reordering .timedEntry:has(.grip){grid-template-columns:48px minmax(0,1fr) auto;gap:6px;border-bottom:1px solid #edf0f2}
+.dayStack .reordering .reorder{display:flex;align-items:center;gap:3px}
+.dayStack .reordering .grip{width:44px}
+.dayStack .reordering .stepBtns{position:static;background:transparent;box-shadow:none;padding:0;gap:3px}
+.dayStack .stepBtns button{border-radius:10px;color:#165465;background:#eef5f6;min-width:44px;min-height:44px;padding:0 6px;justify-content:center;font-size:13px}
+.dayStack .stepBtns button:disabled{opacity:.3}
+.dayStack .stepBtns svg{width:15px;height:15px}
+.dayStack .orderTray button{padding-inline:9px}
+.dayStack .orderTray{gap:5px}
+.orderTray button svg{width:15px}
+dialog::backdrop{background:#0b223a88}
+@media(max-width:920px){
+ .personalDay>aside>.panel{display:none}
+ .personalDay>.dayStack{gap:10px}
+ main .hero.inTrip{display:none}
+ main .hero.inTrip+.days{margin-top:0}
+ .travelHub{display:block;margin-bottom:10px}
+ .travelHub .focusDeck{border-right:0}
+ .travelHub .focusBody{padding:8px 14px 2px;gap:6px}
+ .tripStatus{padding:9px 12px 3px;border-top:1px solid #e4ebef}
+ .tripStatus>div:first-child{margin-bottom:6px}
+ .tripSide .fujiQuickBtns{border-top:none;padding:0}
+ .tripSide .fujiStrip{padding:0 8px 5px}
+ .tripSide .statusRow{padding:3px 0}
+ .tripSide .statusRow button{font-size:12px}
+ .tripSide .statusRow button span{gap:4px}
+ .dayStack .stepBtns button{flex-direction:column;gap:1px;font-size:11px}
+ .dayStack .orderTray span{flex-basis:100%}
+ .dayStack .orderTray{top:62px}
+ .travelHub .focusLinks button{font-size:13px}
+ .undoToast{bottom:calc(84px + env(safe-area-inset-bottom))}
+}
+@media(max-width:520px){
+ .dayStack .reordering .timedEntry:has(.grip){grid-template-columns:44px minmax(0,1fr) auto;gap:3px}
+ .reordering .timedEntry .stopIcon,.reordering .eventname>span,.reordering .stopInfo,.travelHub .focusLinks button svg{display:none}
+ .dayStack .reordering .eventname b{overflow-wrap:anywhere;white-space:normal;font-size:14px}
+ .dayStack .reordering .reorder{gap:0}
+ .travelHub .focusLinks button:nth-child(1){justify-content:flex-start}
+ .travelHub .focusLinks button:last-child{justify-content:flex-end}
+ .travelHub .focusStop small{max-width:100%}
+ .travelHub .nowTop{min-height:44px;padding:1px 12px}
+ .liveActions button,.liveActions a{font-size:14px;gap:3px}
+ .tripDepart{padding:6px 9px}
+ .tripDepart span{font-size:12px}
+}
+@media(max-width:375px){
+ .liveActions svg,.reordering .stepBtns span{display:none}
+ .travelHub .focusBody{padding-inline:10px}
+ .dayStack .orderTray button{padding-inline:5px;font-size:13px}
+ .dayStack .reordering .timedEntry:has(.grip){grid-template-columns:45px minmax(0,1fr) 90px}
+ .dayStack .reordering .grip{grid-column:2;grid-row:1;justify-self:end}
+ .dayStack .reordering .stepBtns{grid-column:3;grid-row:1}
+ .dayStack .reordering .reorder{display:contents}
+ .dayStack .reordering .entry{grid-column:2;grid-row:1;padding-right:40px}
+ .dayStack .reordering .timeSlot{grid-column:1;grid-row:1}
+ .tripStatus small{font-size:11px}
+}
+
+.endCard{display:flex;gap:10px;align-items:center;justify-content:space-between;min-height:48px;text-align:left;color:#225877;font-weight:650}
+.travelHub .urgentActions button:not(:last-child){background:#fff1df;color:#8a4211;justify-content:center}
+.travelHub .liveActions a,.travelHub .liveActions button{min-height:48px}
+@media(max-width:400px){.liveActions a svg{display:none}}
+@media(max-width:920px){
+ .travelHub:has(.nowToggle[aria-expanded=true])+.daycols .dayFold[aria-expanded=false]:not(.withSkips){display:none}
+ main.wrap:has(.hero.inTrip){padding-top:7px}
+ main.wrap:has(.hero.inTrip) .days{margin-bottom:9px}
+ .tripSide .weatherLine{line-height:1.35;row-gap:2px}
+ .travelHub .focusStop small:not(:first-child):not(:has(svg)){display:none}
+ .travelHub .focusStop{min-height:48px}
+ .travelHub .focusBody{gap:5px}
+}
+@media(max-width:375px){
+ .travelHub .focusLinks button{font-size:12px}
+ .travelHub .tripDepart{gap:0 6px}
+ .tripSide .tripStatus{padding:6px 8px 1px}
+ .tripStatus strong{font-size:13px}
+ .tripStatus>div:first-child{gap:3px}
+ .tripSide .statusRow button{font-size:11px}
+ .tripStatus .statusRow{padding-block:0}
+ .travelHub .focusStop strong{font-size:12px}
+}

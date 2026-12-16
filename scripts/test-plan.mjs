@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict'
+import {createJiti} from 'jiti'
+const j=createJiti(import.meta.url)
+const {journey,legKey}=await j.import('../app/legs.ts')
+const {ordered}=await j.import('../app/geo.ts')
+const {init,parse,update}=await j.import('../app/store.ts')
+const {sanitizeRowsForPublic}=await j.import('../app/sanitize.ts')
+const a={id:'one',title:'新宿站'},b={id:'two',title:'東京站'},c={title:'未知'}
+assert.match(journey(a,b).label,/地鐵約/)
+assert.match(journey({...a,title:'A',lat:35,lng:139},{...b,title:'B',lat:35.005,lng:139}).label,/步行/)
+assert.equal(journey(a,c).low,0)
+const dest={...b,legMin:28,legFrom:legKey(a,b)}
+assert.equal(journey(a,dest).low,28)
+assert.notEqual(journey(c,dest).low,28)
+assert(!JSON.stringify(sanitizeRowsForPublic([dest])).includes('legFrom'))
+let data=init()
+const events=data.rows.filter(x=>x.kind==='event'&&x.day===0).reverse().map((x,rank)=>({...x,rank}))
+const submit=rows=>update(data,0,1,parse.parse({op:crypto.randomUUID(),rows}))
+assert.equal(submit(events),200)
+assert.equal(submit(events),409)
+assert.deepEqual(data.rows.filter(x=>x.kind==='event'&&x.day===0).sort(ordered).map(x=>x.id),events.map(x=>x.id))
+console.log('plan PASS',journey(a,b).label)
+const fresh=init(), before=fresh.rows.filter(x=>x.kind==='event'&&x.day===0).sort(ordered)
+const edit={...before[1],legMin:26,legFrom:legKey(before[0],before[1])}
+assert.equal(update(fresh,1,4,parse.parse({op:crypto.randomUUID(),rows:[edit]})),200)
+const after=fresh.rows.filter(x=>x.kind==='event'&&x.day===0).sort(ordered)
+assert.deepEqual(after.map(x=>x.id),before.map(x=>x.id))
+assert.equal(journey(after[0],after[1]).low,26)
+console.log('preserved order PASS')
+for(const n of [-1,0,1441])assert(!parse.safeParse({op:crypto.randomUUID(),rows:[{...edit,legMin:n}]}).success)

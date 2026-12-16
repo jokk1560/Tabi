@@ -1,0 +1,34 @@
+東京地鐵相鄰站營業里程（2026-12-15 擷取）
+日本語版 Wikipedia 各線「駅一覧」的駅間キロ或営業キロ。數字以 0.1 公里為單位，依 tracks.ts 車站順序，第 i 個值對應第 i 站至第 i+1 站。已核對全部站名與相鄰累計值之差，市ヶ谷與市ケ谷視為同站。
+大江戶線按 E28→E01→…→E28→E29→…→E38 依序計算，兩個都庁前各保留一次。
+
+G 渋谷→浅草，18 段，共 14.2 km  https://ja.wikipedia.org/wiki/東京メトロ銀座線#駅一覧
+M 荻窪→池袋，24 段，共 24.2 km  https://ja.wikipedia.org/wiki/東京メトロ丸ノ内線#駅一覧
+m 方南町→中野坂上，3 段，共 3.2 km  https://ja.wikipedia.org/wiki/東京メトロ丸ノ内線#駅一覧
+H 中目黒→北千住，21 段，共 20.3 km  https://ja.wikipedia.org/wiki/東京メトロ日比谷線#駅一覧
+T 中野→西船橋，22 段，共 30.8 km  https://ja.wikipedia.org/wiki/東京メトロ東西線#駅一覧
+C 代々木上原→北綾瀬，19 段，共 24.0 km  https://ja.wikipedia.org/wiki/東京メトロ千代田線#駅一覧
+Y 和光市→新木場，23 段，共 28.3 km  https://ja.wikipedia.org/wiki/東京メトロ有楽町線#駅一覧
+Z 渋谷→押上，13 段，共 16.8 km  https://ja.wikipedia.org/wiki/東京メトロ半蔵門線#駅一覧
+N 目黒→赤羽岩淵，18 段，共 21.3 km  https://ja.wikipedia.org/wiki/東京メトロ南北線#駅一覧
+F 和光市→渋谷，15 段，共 20.2 km  https://ja.wikipedia.org/wiki/東京メトロ副都心線#駅一覧
+A 西馬込→押上，19 段，共 18.3 km  https://ja.wikipedia.org/wiki/都営地下鉄浅草線#駅一覧
+I 目黒→西高島平，26 段，共 26.5 km  https://ja.wikipedia.org/wiki/都営地下鉄三田線#駅一覧
+S 新宿→本八幡，20 段，共 23.5 km  https://ja.wikipedia.org/wiki/都営地下鉄新宿線#駅一覧
+E 都庁前→光が丘，38 段，共 40.7 km  https://ja.wikipedia.org/wiki/都営地下鉄大江戸線#駅一覧
+
+營業里程與計費里程可能有別。下列兩線另列「運賃計算キロ」欄位，依相同順序（單位 0.1 km），估算票價時可使用這兩組資料覆蓋對應路線。
+F [22,14,18,14,15,10,10,12,18,15,9,11,14,12,10]
+N [13,10,13,12,9,9,13,10,11,14,13,9,14,14,10,12,16,11]
+
+各業者的最短計費路徑、共用區間、折扣與例外規定另計。數值只供估算，請以業者官方查詢為準。
+
+成人票價級距與換乘規則
+https://www.tokyometro.jp/ticket/types/regular/index.html
+https://www.kotsu.metro.tokyo.jp/subway/fare/regular.html
+https://www.tokyometro.jp/support/guide/operation/pdf/information_20260314.pdf
+站點座標及時刻來源 Mini Tokyo 3D，見同資料夾 LICENSE.txt
+https://github.com/nagix/mini-tokyo-3d
+https://www.tokyometro.jp/ticket/terms/pdf/ic_card_260513.pdf
+https://www.tokyometro.jp/ticket/types/connection/index.html
+https://www.tokyometro.jp/ticket/types/pasmo/index.html
