@@ -642,7 +642,20 @@ const quick=(t:number)=>isReadOnly?null:<button className="primary" onClick={()=
 const featured=ideas.find(x=>!x.done&&x.day===day)||ideas.find(x=>!x.done)
 const shareLink=typeof window!=='undefined'&&book.shareToken?location.origin+'/?share='+book.shareToken:''
 const blockedView=book.rev===0&&(accessBlock==='shareInvalid'||accessBlock==='unauthorized'||accessBlock==='full'||(Boolean(shareUrlParam)&&sync==='連線中'))
-return <>
+const [newVersion,setNewVersion]=useState('')
+ useEffect(()=>{
+  let dead=false
+  const check=()=>{
+   if(document.visibilityState==='hidden')return
+   fetch('/api/version',{cache:'no-store'}).then(r=>r.ok?r.json() as Promise<{version?:string}>:null).then(d=>{
+    if(!dead&&d?.version&&d.version!==APP_VERSION)setNewVersion(d.version)
+   }).catch(()=>{})
+  }
+  check()
+  document.addEventListener('visibilitychange',check)
+  return ()=>{dead=true;document.removeEventListener('visibilitychange',check)}
+ },[])
+ return <>
 <header><div className="wrap top">
 <button className="brand" onClick={()=>change(0)}><img src="/favicon.svg" alt=""/>旅伴手帳<small style={{fontSize:'11px',fontWeight:500,opacity:.65,marginLeft:'6px'}}>v{APP_VERSION}</small></button>
 {!blockedView&&<nav>{tabs.map((t,i)=>{const Icon=navIcons[i];return <button key={t} className={tab===i?'active':''} onClick={()=>change(i)}><Icon/>{t}</button>})}{owner&&<button className="quickNav" disabled={busy} onClick={()=>billFor()} aria-label="快速記帳"><Plus/>記帳</button>}</nav>}
@@ -650,6 +663,13 @@ return <>
 {!blockedView&&<><button className="people" aria-label="旅伴與設定" onClick={setting}>{ids.map(i=><span className={i===me?"mine":""} key={i}>{ava(i)}</span>)}</button><button className="bare" aria-label="設定與匯出" onClick={setting}><Settings2/></button></>}</div>
 </div></header>
 <main className="wrap">
+{newVersion&&<div role="status" style={{display:'flex',alignItems:'center',justifyContent:'space-between',gap:'10px',padding:'8px 12px',marginBottom:'10px',borderRadius:'10px',background:'#eef6ff',border:'1px solid #bfdbfe',color:'#1e3a8a',fontSize:'13px'}}>
+ <span>有新版本 v{newVersion}</span>
+ <button type="button" className="ink" style={{fontWeight:600,whiteSpace:'nowrap'}} onClick={()=>{
+  if(pending){S('連線中');pull();toast('尚有 '+waiting.length+' 筆待同步資料，已先嘗試同步；同步完成後請再點一次更新');return}
+  const u=new URL(window.location.href);u.searchParams.set('_v',newVersion);window.location.replace(u.toString())
+ }}>點此更新</button>
+</div>}
 
 {blockedView?<section className="panel block accessBlock">
  <div className="kicker"><ShieldCheck/> ACCESS CONTROL</div>
