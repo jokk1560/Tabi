@@ -1,4 +1,5 @@
 "use client"
+import {version as APP_VERSION} from '../package.json'
 import {canStage,confirm as acknowledge,identity,markIssue,preview,readBox,stage,type Entry,type Action} from './outbox'
 import {useSheetHistory} from './Guard'
 import {Dining,RestaurantDetail,RestaurantEditor,StoreShortcut} from './RestaurantTools'
@@ -910,5 +911,6 @@ return <>
 {taskUndo&&!modal&&!isReadOnly&&all.some(x=>x.id===taskUndo.id&&x.v===taskUndo.v&&x.done===taskUndo.done)?<div className="toast undoToast" role="status"><span>{taskUndo.done?'已勾選':'已取消勾選'} · {taskUndo.title}</span><button disabled={busy} onClick={()=>toggleTask(taskUndo,true)}><Undo2/>復原</button></div>:msg?<div className="toast" role="status">{msg}</div>:undo&&!modal&&!isReadOnly&&canUndo(undo,book.rev,me,all)&&<div className="toast undoToast" role="status">
  <span>{undo.label} · 已同步</span><button disabled={locked} onClick={restoreAction}><Undo2/>復原</button>
 </div>}
+<footer style={{textAlign:'center',padding:'12px 16px 24px',fontSize:'12px',color:'#6b7280'}}>Tabi v{APP_VERSION}</footer>
 </>
 }
