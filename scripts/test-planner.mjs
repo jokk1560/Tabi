@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import {createJiti} from 'jiti'
 const j=createJiti(import.meta.url)
-const {suggest,finish,stay,segments}=await j.import('../app/planner.ts')
+const {suggest,finish,stay,segments}=await j.import('../app/plannerCore.ts')
 const {legKey}=await j.import('../app/legs.ts')
 const stops=Array.from({length:12},(_,i)=>({id:'s'+i,day:0,kind:'event',title:'景點'+i,cat:'景點',lat:35,lng:139+i/100}))
 const [a,b,c,d]=stops

@@ -654,7 +654,7 @@ return <>
  <div className="kicker"><ShieldCheck/> ACCESS CONTROL</div>
  <h2>{accessBlock==='shareInvalid'?'公開唯讀連結已失效或已撤銷':accessBlock==='full'?'三個旅伴席位皆已認領':accessBlock==='unauthorized'?'請先登入或使用公開唯讀連結':'正在載入唯讀行程…'}</h2>
  <p>{accessBlock==='shareInvalid'?'這個公開唯讀連結可能已被旅伴更換或撤銷，請向旅伴索取最新連結。':accessBlock==='full'?'此手帳僅開放三位認領旅伴進行編輯。如需更換帳號或取得唯讀瀏覽連結，請聯絡旅伴或管理者。':accessBlock==='unauthorized'?'未登入狀態無法直接讀取私人手帳。請先登入有權限的帳號，或開啟旅伴提供的公開唯讀連結。':'正在驗證公開唯讀連結權限，請稍候…'}</p>
- <div className="inline"><button type="button" className="primary" disabled={busy} onClick={()=>{S('連線中');pull()}}>重新檢查</button><button type="button" className="outline" onClick={()=>tool('metro')}>離線查地鐵</button></div>
+ <div className="inline">{accessBlock==='unauthorized'&&<a className="primary" href="/login">以 Email 驗證碼登入</a>}<button type="button" className={accessBlock==='unauthorized'?'outline':'primary'} disabled={busy} onClick={()=>{S('連線中');pull()}}>重新檢查</button><button type="button" className="outline" onClick={()=>tool('metro')}>離線查地鐵</button></div>
 </section>:<>
 {!!owner&&<div className="journeyBar">
  <button onClick={()=>show('emergency')}><ShieldCheck/>急用卡</button>

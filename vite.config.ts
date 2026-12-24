@@ -42,9 +42,13 @@ export default defineConfig(async () => {
         viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] },
         inspectorPort: false,
         config: {
+          // Cloudflare 部署：TABI_D1_ID 由部署時的環境變數提供；本機預設用假 ID。
+          name: "tabi",
           main: "./worker/index.ts",
-          d1_databases: [{binding:"DB",database_name:"local",database_id:"00000000-0000-4000-8000-000000000000"}],
+          d1_databases: [{binding:"DB",database_name:process.env.TABI_D1_NAME||"tabi",database_id:process.env.TABI_D1_ID||"00000000-0000-4000-8000-000000000000"}],
           compatibility_flags: ["nodejs_compat"],
+          // GEMINI_API_KEY、TABI_ROSTER_SHA256、ACCESS_* 在 Cloudflare 後台或 wrangler secret 設定，部署時保留。
+          keep_vars: true,
         },
       }),
     ],

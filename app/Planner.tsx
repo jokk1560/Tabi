@@ -2,7 +2,7 @@ import {useState,useMemo} from 'react'
 import {MapPin,Navigation,Route,LockKeyhole,Clock3} from 'lucide-react'
 import type {Row} from './model'
 import {locate} from './geo'
-import {finish,segments,stay,suggest} from './planner'
+import {finish,segments,stay,suggest} from './plannerCore'
 export function StayChoices({item,change}:{item:Row,change:(x:Partial<Row>)=>void}){
  const s=stay(item)
  if(!s)return null
