@@ -644,7 +644,7 @@ const shareLink=typeof window!=='undefined'&&book.shareToken?location.origin+'/?
 const blockedView=book.rev===0&&(accessBlock==='shareInvalid'||accessBlock==='unauthorized'||accessBlock==='full'||(Boolean(shareUrlParam)&&sync==='連線中'))
 return <>
 <header><div className="wrap top">
-<button className="brand" onClick={()=>change(0)}><img src="/favicon.svg" alt=""/>旅伴手帳</button>
+<button className="brand" onClick={()=>change(0)}><img src="/favicon.svg" alt=""/>旅伴手帳<small style={{fontSize:'11px',fontWeight:500,opacity:.65,marginLeft:'6px'}}>v{APP_VERSION}</small></button>
 {!blockedView&&<nav>{tabs.map((t,i)=>{const Icon=navIcons[i];return <button key={t} className={tab===i?'active':''} onClick={()=>change(i)}><Icon/>{t}</button>})}{owner&&<button className="quickNav" disabled={busy} onClick={()=>billFor()} aria-label="快速記帳"><Plus/>記帳</button>}</nav>}
 <div className="topend">{owner&&<button className="sosTop" onClick={()=>show('emergency')}><ShieldCheck/>急用卡</button>}<button className="sync" title="重新同步" disabled={busy} onClick={()=>{S('連線中');pull()}}>{pending?<CloudOff/>:sync==='已同步'?<CloudCheck/>:<RefreshCw/>}{pending?'待同步 '+waiting.length:sync}</button>
 {!blockedView&&<><button className="people" aria-label="旅伴與設定" onClick={setting}>{ids.map(i=><span className={i===me?"mine":""} key={i}>{ava(i)}</span>)}</button><button className="bare" aria-label="設定與匯出" onClick={setting}><Settings2/></button></>}</div>
@@ -911,6 +911,5 @@ return <>
 {taskUndo&&!modal&&!isReadOnly&&all.some(x=>x.id===taskUndo.id&&x.v===taskUndo.v&&x.done===taskUndo.done)?<div className="toast undoToast" role="status"><span>{taskUndo.done?'已勾選':'已取消勾選'} · {taskUndo.title}</span><button disabled={busy} onClick={()=>toggleTask(taskUndo,true)}><Undo2/>復原</button></div>:msg?<div className="toast" role="status">{msg}</div>:undo&&!modal&&!isReadOnly&&canUndo(undo,book.rev,me,all)&&<div className="toast undoToast" role="status">
  <span>{undo.label} · 已同步</span><button disabled={locked} onClick={restoreAction}><Undo2/>復原</button>
 </div>}
-<footer style={{textAlign:'center',padding:'12px 16px 24px',fontSize:'12px',color:'#6b7280'}}>Tabi v{APP_VERSION}</footer>
 </>
 }
