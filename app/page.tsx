@@ -4,12 +4,14 @@ import {useSheetHistory} from './Guard'
 import {Dining,RestaurantDetail,RestaurantEditor,StoreShortcut} from './RestaurantTools'
 import {restaurantURL,restaurantKey,suggestArea,foodRow} from './dining'
 import {Emergency} from './Emergency'
-import {SplitAmounts,RateOption} from './SplitAmounts'
+import {SplitAmounts} from './SplitAmounts'
 import {startBill,moveId,ranked} from './quick'
 import {TripStatus,Outstanding,type StatusKind} from './TripStatus'
 import {needsLocation,tripStatus,undoChange,canUndo,type UndoChange} from './tripQueue'
 import {ChevronDown,Undo2,ListOrdered as ListIcon} from 'lucide-react'
 import {QuickExpense} from './QuickExpense'
+import {fallbackFx,fxLabel} from './fx'
+import {useAutoFx} from './useFx'
 import {ArrowUpDown} from 'lucide-react'
 import {DayFocus,DelaySheet,CheckCenter} from './DayFocus'
 import {getDepartureStatus} from './fuji'
@@ -88,6 +90,20 @@ useEffect(()=>{
  window.addEventListener('beforeunload',leave);return ()=>window.removeEventListener('beforeunload',leave)
 },[])
 const all=preview(book.rows,waiting),live=all.filter(x=>!x.removed),names=namesOf(live),me=book.me,kind=(k:string)=>live.filter(x=>x.kind===k)
+const liveFx=useAutoFx(!isReadOnly)
+const fxQuote=liveFx||fallbackFx(live)
+const [autoRate,setAutoRate]=useState('')
+// Keep an open JPY expense form on the automatic rate: fill it when empty
+// (new bill, currency switch, cleared actual-TWD override, or an old
+// pending-TWD expense being edited) and refresh it when a fresher quote
+// lands. A stored historical rate or a typed actual TWD is never touched.
+useEffect(()=>{
+ if(!['quickBill','edit'].includes(modal)||draft.kind!=='expense'||draft.cur!=='JPY'||draft.twd||draft.parts)return
+ if(draft.rate&&draft.rate!==autoRate)return
+ if(draft.rate===fxQuote.rate)return
+ setAutoRate(fxQuote.rate)
+ D(prev=>prev.kind==='expense'&&prev.cur==='JPY'&&!prev.twd&&!prev.parts&&(!prev.rate||prev.rate===autoRate)?{...prev,rate:fxQuote.rate}:prev)
+},[modal,draft.kind,draft.cur,draft.rate,draft.twd,draft.parts,autoRate,fxQuote.rate])
 const daysData=defaults.map((t,i)=>live.find(x=>x.id==='day'+i)||row('day','day'+i,t,i))
 const places=daysData.map(x=>x.title)
 const [swapTo,setSwap]=useState(-1)
@@ -201,11 +217,9 @@ function billFor(x?:Row){
  if(busy){toast('正在同步，請稍候');return}
  const existing=x?.kind==='meal'&&kind('expense').find(z=>z.parent===x.id)
  if(existing){edit(existing);return}
- let rate=''
- try{rate=localStorage.getItem('tabi-rate-'+owner)||''}catch{}
  const item=startBill(newId(),me,day,today(),x)
- if(rate&&item.cur==='JPY'&&/^0?\.\d{1,6}$|^1(?:\.0{1,6})?$/.test(rate)&&+rate>0)item.rate=rate
- setAutoRate(item.rate||'');setRemember(!!item.rate)
+ if(item.cur==='JPY')item.rate=fxQuote.rate
+ setAutoRate(item.rate||'')
  D(item);show('quickBill')
 }
 const comments=(x:Row)=>kind('comment').filter(y=>y.parent===x.id)
@@ -244,7 +258,7 @@ function change(t:number){order(null);setTab(t);F('全部');V('全部');window.s
 function select(i:number){if(i!==day){order(null);setFold(undefined)}setDay(i);dayNav.current?.children[i]?.scrollIntoView({behavior:'smooth',block:'nearest',inline:'center'})}
 function see(x:Row){setDetail(x.id);R('');show('detail')}
 function edit(x:Row){
- setRemember(false);setAutoRate('')
+ setAutoRate('')
  returnList.current=['locations','reservations','bills'].includes(modal)?modal:''
  if(isReadOnly){show(!isShareMode&&book.unclaimed?'claim':'expenseBlocked');return}
  D(x);show('edit')
@@ -393,8 +407,6 @@ async function manageShare(shareAction:'rotate'|'revoke'){
 }
 const [boxError,setBoxError]=useState(''),[snapshotProblem,warnCache]=useState(false)
 const [taskUndo,setTaskUndo]=useState<Row>()
-const [remember,setRemember]=useState(false)
-const [autoRate,setAutoRate]=useState('')
 const [lastSync,setLastSync]=useState('')
 useEffect(()=>{if(!lastSync)return;const id=setTimeout(()=>setLastSync(''),5000);return ()=>clearTimeout(id)},[lastSync])
 const legacy='tabi27-waiting-'+me
@@ -432,9 +444,6 @@ function accepted(a:Action,stay:boolean){
  const source=review.find(x=>x.op===conflict?.op)
  if(source&&modal==='edit'&&source.rows.length===1&&source.rows[0].id===a.rows[0].id)archive(source)
  if(a.rows.some(x=>x.kind==='comment')){R('');dirty.current=false}
- if(a.rows.length===1&&a.rows[0].kind==='expense'&&a.rows[0].cur==='JPY'&&a.rows[0].rate&&(remember||autoRate)){
-  try{localStorage.setItem('tabi-rate-'+owner,remember?a.rows[0].rate:'')}catch{setLastSync('這筆已記下，但本機無法記住匯率。')}
- }
  if(!stay){dirty.current=false;askClose(false);setModal(modal==='edit'?returnList.current:'');returnList.current=''}
 }
 async function write(a:Action,stay=false,noQueue=false,replay?:Entry){
@@ -556,7 +565,7 @@ async function submit(e:FormEvent){
   if(!restaurantURL(x.tabelog))return W('請核對 Tabelog 店家連結')
   if(x.kind==='idea'&&ideas.some(y=>!y.done&&y.id!==x.id&&restaurantKey(y.tabelog)===restaurantKey(x.tabelog)))return W('已有這間店的提案，可直接投票。')
  }
- if(x.kind==='expense'&&x.cur==='JPY'&&x.rate&&!/^0?\.\d{1,6}$|^1(?:\.0{1,6})?$/.test(x.rate))return W('請輸入正確匯率，最多六位小數')
+ if(x.kind==='expense'&&x.cur==='JPY'&&!x.rate&&!x.twd)x={...x,rate:fxQuote.rate}
  if(x.kind==='meal'&&live.some(y=>y.id!==x.id&&y.kind==='meal'&&y.slot===x.slot&&y.day===x.day))return W('這一餐已有安排，請先編輯原紀錄或改選日期。')
  if(x.kind==='expense'&&x.parent&&kind('expense').some(y=>y.id!==x.id&&y.parent===x.parent))return W('這一餐已記帳，請從餐點詳情查看原本的支出。')
  if(x.kind==='expense'||x.kind==='transfer'){
@@ -753,7 +762,7 @@ return <>
 </section><aside><section className="panel block"><div className="heading"><h3><Coins/>結算建議</h3>{!isReadOnly&&!box.length&&<button className="ink" onClick={()=>make('transfer')}>登記還款</button>}</div>
 {!box.length&&!pendingTwdCount&&pay.map(({a,b,n})=><div key={''+a+b} className="settle"><span>{names[a]} 付給 {names[b]}<b>{cash(n)}</b></span>{!isReadOnly&&<button className="outline" onClick={()=>edit(row('transfer',newId(),'還款',day,{date:today(),member:a,shares:[b],amount:n,cur:'TWD'}))}>記錄</button>}</div>)}
 {box.length?<p>暫存內容同步並核對完畢後再結算。</p>:pendingTwdCount>0?<p>補齊 {pendingTwdCount} 筆台幣金額後再結算。</p>:!pay.length&&<p>目前沒有待結清款項。</p>}<span className="muted sub">實際轉帳後再登記。還款只調整餘額，不計入支出。</span></section>
-<section className="panel block"><h3><Info/>記帳原則</h3><p>只登記已付款的項目。尚未核對的費用不會自動列入。日圓可輸入當筆匯率或刷卡實付台幣。</p><p>均分餘數優先分給未付款的分攤人，再依旅伴順序分配。私人購物請另記。</p>{!isReadOnly&&<button className="ink" onClick={setting}>設定團體預算</button>}</section></aside></div></>)}
+<section className="panel block"><h3><Info/>記帳原則</h3><p>只登記已付款的項目。尚未核對的費用不會自動列入。日圓會自動帶入即時匯率換算台幣，也可填刷卡實付台幣覆寫。</p><p>均分餘數優先分給未付款的分攤人，再依旅伴順序分配。私人購物請另記。</p>{!isReadOnly&&<button className="ink" onClick={setting}>設定團體預算</button>}</section></aside></div></>)}
 {tab===3&&(isShareMode?<section className="panel block"><div className="empty"><ShieldCheck/><b>行前待辦僅限三位旅伴檢視</b>為保護訂位訂單號、證件、付款資訊與精確住宿門牌，公開唯讀連結已自動隱藏行前待辦清單。</div></section>:<><div className="heading"><span>完成 {done} / {tasks.length} 項</span><div className="filters">{['全部','未完成',...(isReadOnly?[]:['我的']),'已完成'].map(t=><button key={t} className={filter===t?'selected':''} onClick={()=>F(t)}>{t}</button>)}</div></div>
 {!isReadOnly&&<button className="ink centerLink" onClick={()=>show('checks')}><ClipboardCheck/>行前確認中心<ChevronRight/></button>}
 <progress max={tasks.length||1} value={done}/><div className="taskboard">{groups.map(g=><section key={g} className="panel block"><h3>{g}</h3>{tasks.filter(x=>x.cat===g&&(filter==='全部'||filter==='我的'&&x.member===me||filter===(x.done?'已完成':'未完成'))).map(x=><div className="task" key={x.id}><button className={'taskToggle '+(x.done?'finished':'')} role="checkbox" aria-checked={!!x.done} disabled={isReadOnly||busy} onClick={()=>toggleTask(x)}><span>{x.done?<Check/>:null}</span><div>{x.title}<small>{names[x.member!]||'未指派'}{x.note&&' · '+x.note}</small></div></button>{!isReadOnly&&<button className="bare taskEdit" aria-label={'編輯'+x.title} onClick={()=>edit(x)}><Pencil/></button>}</div>)}{!isReadOnly&&<button className="ink" onClick={()=>edit(row('task',newId(),'',0,{cat:g}))}><Plus/>新增待辦</button>}</section>)}</div></>)}
@@ -771,7 +780,7 @@ return <>
  <p>{d.skipped?'恢復後會依原時段列入三人的行程。':'三人的下一站、試算和導航都會跳過這一站。原時段與備註會保留，可從當日行程的「已略過」恢復。'}</p>
  <div className="focusActions"><button className="outline" onClick={()=>close()}>取消</button>
  <button className="primary" disabled={locked} onClick={()=>write({op:crypto.randomUUID(),rows:[{...d,skipped:!d.skipped}]},false,true)}>{d.skipped?'確認恢復':'三人同步略過'}</button></div></div>}
-{!isReadOnly&&modal==='quickBill'&&<QuickExpense item={d} names={names} logs={logs} patch={patch} remember={remember} setRemember={setRemember} autoRate={autoRate} full={()=>show('edit')} submit={submit} busy={busy} warning={warn}/>}
+{!isReadOnly&&modal==='quickBill'&&<QuickExpense item={d} names={names} logs={logs} patch={patch} fx={fxQuote} full={()=>show('edit')} submit={submit} busy={busy} warning={warn}/>}
 {!isReadOnly&&modal==='delay'&&<DelaySheet day={day} rows={live} now={now} locked={locked} offline={sync!=='已同步'} editTime={editTime} rev={book.rev} close={()=>close()} apply={(rows,baseRev)=>write({rows,baseRev,op:crypto.randomUUID()},false,true)}/>}
 {!isReadOnly&&(modal==='locations'||modal==='bills')&&<Outstanding locations={modal==='locations'} items={overview[modal]} names={names} edit={edit}/>}
 {!isReadOnly&&(modal==='checks'||modal==='reservations')&&<CheckCenter initial={modal==='reservations'?'已訂待核':'全部'} rows={live} names={names} me={me} today={today()} edit={edit} locked={locked} complete={x=>save([x.kind==='task'?{...x,done:true}:{...x,state:'已定案'}],true)}/>}
@@ -855,8 +864,7 @@ return <>
 {isCost&&<>
 <div className="two"><label>{transfer?'還款人':'誰先付？'}<select value={d.member} onChange={e=>patch({member:+e.target.value})}>{memberOpts}</select></label>{transfer?<label>收款人<select value={d.shares![0]} onChange={e=>patch({shares:[+e.target.value]})}>{memberOpts}</select></label>:<label>幣別<select value={d.cur} onChange={e=>patch({cur:e.target.value,rate:'',twd:undefined})}><option value="TWD">新台幣 TWD</option><option value="JPY">日圓 JPY</option></select></label>}</div>
 <label>{transfer?'已還款金額（NT$）':'付款金額（'+d.cur+'）'}<input type="number" required min="1" max="100000000" step="1" inputMode="numeric" placeholder="0" value={d.amount||''} onChange={e=>patch({amount:+e.target.value})}/></label>
-{d.cur==='JPY'&&<><div className="two"><label>1 日圓換多少台幣<input type="number" min="0.000001" max="1" step="0.000001" inputMode="decimal" value={d.rate||''} onChange={e=>{patch({rate:e.target.value,twd:undefined});setRemember(true)}} placeholder="當筆匯率（可留空）"/></label><label>或實付台幣<input type="number" min="1" max="100000000" inputMode="numeric" placeholder="待補可留空" value={d.rate?convert(d.amount||0,d.rate):d.twd||''} onChange={e=>patch({twd:+e.target.value||undefined,rate:''})}/></label></div>{!d.rate&&!d.twd&&<small className="warn">未填匯率與台幣時，將存為「待補台幣」，暫不計入結算與分攤。</small>}</>}
-{!transfer&&d.cur==='JPY'&&<RateOption item={d} remember={remember} setRemember={setRemember} autoRate={autoRate}/>}
+{d.cur==='JPY'&&<><p className="advice">{d.twd&&!d.rate?'將以實付台幣結算，清空可改用自動匯率。':fxLabel({...fxQuote,rate:d.rate||fxQuote.rate})+(d.amount?'，換算 NT$'+convert(d.amount,d.rate||fxQuote.rate).toLocaleString():'')+'，將列入結算，不用自己輸入匯率。'}</p><label>實付台幣（選填，刷卡實際金額）<input type="number" min="1" max="100000000" inputMode="numeric" placeholder={d.amount?'自動換算 NT$'+convert(d.amount,d.rate||fxQuote.rate).toLocaleString():'選填'} value={d.rate?'':d.twd||''} onChange={e=>patch({twd:+e.target.value||undefined,rate:''})}/></label></>}
 {!transfer&&<SplitAmounts item={d} patch={patch} names={names}/>}
 {!transfer&&!d.parts&&<div>誰要分攤？<div className="split">{ids.map(i=><label key={i}><input type="checkbox" checked={d.shares!.includes(i)} onChange={e=>patch({shares:e.target.checked?[...d.shares!,i]:d.shares!.filter(v=>v!==i)})}/>{names[i]}<small>{d.cur==='JPY'&&!d.rate&&!d.twd?'待補':cash(shares(d,(d.cur==='TWD'?d.amount:d.rate?convert(d.amount||0,d.rate):d.twd)||0)[i])}</small></label>)}</div></div>}
 {transfer&&<p>請確認款項已轉交，此處只登記還款。</p>}</>}

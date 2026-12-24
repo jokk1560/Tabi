@@ -1,4 +1,5 @@
 import {ids,row,convert,type Row} from './model'
+import {fallbackFx} from './fx'
 import {mealTitles} from './geo'
 import {TRIP_DATES} from './fuji'
 
@@ -12,11 +13,11 @@ export function startBill(id:string,me:number,day:number,today:string,stop?:Row)
  })
 }
 export function estimateYen(logs:Row[],amount:number){
- // An estimate is never persisted on the expense. Only confirmed values affect settlement.
- const latest=logs.filter(x=>!x.removed&&x.kind==='expense'&&x.cur==='JPY'&&x.twd&&x.rate&&Number(x.rate)>0)
-  .sort((a,b)=>(b.date||'').localeCompare(a.date||'')||(b.when||0)-(a.when||0))[0]
- const rate=latest?.rate||'0.215'
- return {rate,estimated:convert(amount,rate),source:latest?'上筆匯率':'示例匯率'}
+ // Display-only estimate using the same fallback chain as automatic FX
+ // (last expense rate, then the labelled default). The rate actually stored
+ // on a new expense comes from the live quote in page.tsx.
+ const quote=fallbackFx(logs)
+ return {rate:quote.rate,estimated:convert(amount,quote.rate),source:quote.source}
 }
 
 export function moveId(list:string[],from:number,to:number){

@@ -2,7 +2,7 @@
 
 三人一起規劃東京與富士山旅行，從每日行程查交通、找餐廳，也能共同提案、分帳和整理行前待辦。
 
-[開啟線上手帳（公開唯讀）](https://fuji-tabi-27.joe1560-6950.chatgpt.site/?share=c424f1513f69418ba92d4babcc33094e)　·　[下載最新原始碼 ZIP](https://github.com/jokk1560/Tabi/archive/refs/heads/main.zip)　·　[查看待審修改](https://github.com/jokk1560/Tabi/pulls)
+[開啟線上手帳](https://fuji-tabi-27.joe1560-6950.chatgpt.site/)　·　[下載最新原始碼 ZIP](https://github.com/jokk1560/Tabi/archive/refs/heads/v30-migration.zip)　·　[查看待審修改](https://github.com/jokk1560/Tabi/pulls)
 
 線上手帳顯示公開行程。請在本機用範例資料測試修改。GitHub 的 main 分支與正式網站分開管理，提交或合併程式碼都不會自動上線。
 
@@ -24,3 +24,8 @@ V25 初始快照包含 React 介面、API、Worker、D1 遷移檔、交通資料
 ## 部署
 
 原站依賴 Sites 登入身分標頭與 D1 的 DB 綁定。異地部署前必須建立自己的資料庫、套用 drizzle 遷移、配置可信任的身分驗證並阻擋外部偽造身分標頭。不要直接公開後端。GitHub Pages 只能承載靜態內容，無法直接運行完整多人版。此快照不會同步更新原網站。
+
+## V30 移交
+正式版來源為 Sites 提交 `9ca8350b9cd08bcc96774ee8c3047fe90ccb3839`。本分支使用 GitHub 版示範行程。V25 到 V30 新增菜單照片翻譯及其配額資料表、逾時與備援，以及分帳的日圓自動換算與實付台幣覆寫。公開金額遮蔽、打卡牆與三席權限為既有功能。
+
+遷移時綁定私有 D1 為 DB，對新資料庫依序套用 drizzle 的 SQL。設定伺服器端 GEMINI_API_KEY（菜單翻譯）與 TABI_ROSTER_SHA256（三個准入電子郵件經 trim、小寫、UTF-8 SHA-256 後的十六進位摘要，以逗號分隔）。缺少三個有效摘要時正式帳本預設拒絕存取。TABI_RETIRED_A_SHA256 僅供原站特定舊席位遷移，可留空。身分標頭必須來自可信的登入服務。匯率查詢免金鑰。請勿把憑證或正式帳本加入 Git。

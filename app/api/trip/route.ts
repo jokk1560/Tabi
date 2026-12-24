@@ -55,7 +55,7 @@ async function handle(req:Request){
   if(!user)return send({error:'請先登入'},401)
 
   if(!(process.env.NODE_ENV==='development'&&user==='preview')&&
-     !await onRoster(req.headers.get('oai-authenticated-user-email')||'')){
+     !await onRoster(req.headers.get('oai-authenticated-user-email')||'',(env as {TABI_ROSTER_SHA256?:string}).TABI_ROSTER_SHA256)){
    return send({error:'請使用三位旅伴的指定帳號登入。',notMember:true},403)
   }
 
@@ -64,7 +64,7 @@ async function handle(req:Request){
   if(current&&!s.retiredSeatAReleased&&s.users[0]?.length===36){
    const fingerprint=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s.users[0]))
    const hex=Array.from(new Uint8Array(fingerprint),byte=>byte.toString(16).padStart(2,'0')).join('')
-   if(hex==='a01e9c3eaa1254ee52ab3a1cbbb7d3de9545a7542fc321fd80a8b39657977653'){
+   if(hex===(env as {TABI_RETIRED_A_SHA256?:string}).TABI_RETIRED_A_SHA256){
     s.users[0]=''
     s.retiredSeatAReleased=true
     await db.prepare('UPDATE journal SET content=?,rev=rev+1 WHERE id=1 AND rev=?').bind(JSON.stringify(s),base).run()
