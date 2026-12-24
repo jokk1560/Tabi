@@ -31,7 +31,7 @@ globalThis.fetch=async(url,opts)=>{
 const route={}
 const delays=[]
 const testDelay=(resolve,ms)=>{delays.push(ms);resolve()}
-new Function('exports','require','setTimeout',ts.transpile(readFileSync('app/api/translate/route.ts','utf8'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}))(route,()=>({env}),testDelay)
+new Function('exports','require','setTimeout',ts.transpile(readFileSync('app/api/translate/route.ts','utf8').replace('PRIMARY_TIMEOUT_MS=15_000','PRIMARY_TIMEOUT_MS=50'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}))(route,()=>({env}),testDelay)
 const img=new Uint8Array([0xff,0xd8,0xff,0xe0,1,2,3])
 function call(user,{path='',type='image/jpeg',body=img}={}){
  const headers={'content-type':type}
@@ -100,22 +100,21 @@ async function replay(statuses,retryAfter){
  }
  const response=await call('c')
  assert.equal(models.length,statuses.length)
- assert.ok(requests.every(r=>r.signal===requests[0].signal),'all retries share one timeout')
  return {models,status:response.status,data:await response.json()}
 }
 const main='gemini-flash-latest',lite='gemini-flash-lite-latest'
 const retry=await replay([503,200],'3')
-assert.deepEqual(retry.models,[lite,main])
+assert.deepEqual(retry.models,[main,lite])
 assert.ok(delays[0]>=3000)
 assert.equal(retry.data.remaining,29)
 const backup=await replay([429,200])
-assert.deepEqual(backup.models,[lite,main])
-assert.equal(backup.data.model,main)
+assert.deepEqual(backup.models,[main,lite])
+assert.equal(backup.data.model,lite)
 assert.equal(backup.data.remaining,28)
 for(const status of [503,429]){
  const failed=await replay(Array(2).fill(status))
  assert.equal(failed.status,status)
- assert.deepEqual(failed.models,[lite,main])
+ assert.deepEqual(failed.models,[main,lite])
  assert.equal(delays.length,1)
  assert.doesNotMatch(failed.data.error,/金鑰|upstream details/)
 }
@@ -126,5 +125,17 @@ const forbidden=await replay([403])
 assert.match(forbidden.data.error,/權限/)
 assert.equal(delays.length,0)
 assert.equal(sql.prepare('select count from translate_usage where seat=2').get().count,2)
+// 主模型逾時（15 秒，測試縮為 50ms）→ 自動改用備援 lite 並成功
+{
+ const models=[]
+ globalThis.fetch=async(url,options)=>{
+  const model=url.split('/models/')[1].split(':')[0];models.push(model)
+  if(model===main)return new Promise((_,reject)=>options.signal.addEventListener('abort',()=>reject(options.signal.reason)))
+  return realFetch(url,options)
+ }
+ const keep=setInterval(()=>{},20)
+ const r=await call('c'),d=await r.json();clearInterval(keep)
+ assert.equal(r.status,200);assert.deepEqual(models,[main,lite]);assert.equal(d.model,lite)
+}
 globalThis.fetch=realFetch
 console.log('menu translate tests passed')

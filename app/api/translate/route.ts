@@ -3,8 +3,10 @@ export const dynamic='force-dynamic'
 
 // 菜單照片翻譯：只有三位已認領席位的旅伴可呼叫，公開唯讀連結不可呼叫。
 // Gemini 金鑰只存在伺服器環境變數 GEMINI_API_KEY，絕不進前端或回應內容。
-const MODEL='gemini-flash-lite-latest'
-const BACKUP_MODEL='gemini-flash-latest'
+const MODEL='gemini-flash-latest'
+const BACKUP_MODEL='gemini-flash-lite-latest'
+// 主模型最多等 15 秒；逾時、429、503 就改用備援，整體仍以 25 秒為上限。
+const PRIMARY_TIMEOUT_MS=15_000
 const REQUEST_TIMEOUT_MS=25_000
 const DAILY_LIMIT=30
 const MAX_BYTES=6*1024*1024
@@ -29,28 +31,40 @@ function cleanItems(raw:unknown):Item[]{
  return out
 }
 
-// Share one deadline across both models, including backoff and reading the final body.
-async function requestMenu(key:string,type:string,base64:string,signal:AbortSignal){
+// 主模型與備援共用 25 秒總期限；主模型另有 15 秒上限，逾時或 429/503 改用備援。
+type MenuResult={ok:boolean,status:number,data:any,model:string}
+async function requestMenu(key:string,type:string,base64:string,signal:AbortSignal):Promise<MenuResult>{
  const deadline=Date.now()+REQUEST_TIMEOUT_MS
  const contents=[{parts:[{text:PROMPT},{inline_data:{mime_type:type,data:base64}}]}]
  for(const model of [MODEL,BACKUP_MODEL]){
+  const backup=model===BACKUP_MODEL
   const generationConfig={response_mime_type:'application/json',maxOutputTokens:4096,temperature:0,
-   ...(model===BACKUP_MODEL?{thinkingConfig:{thinkingBudget:0}}:{})}
+   ...(model==='gemini-flash-latest'?{thinkingConfig:{thinkingBudget:0}}:{})}
   const body=JSON.stringify({contents,generationConfig})
   signal.throwIfAborted()
-  const resp=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{
-   method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body,signal
-  })
-  if((resp.status!==429&&resp.status!==503)||model===BACKUP_MODEL){
-   return {resp,model}
+  const attempt=backup?signal:AbortSignal.any([signal,AbortSignal.timeout(Math.max(1,Math.min(PRIMARY_TIMEOUT_MS,deadline-Date.now())))])
+  let resp:Response
+  try{
+   resp=await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,{
+    method:'POST',headers:{'Content-Type':'application/json','x-goog-api-key':key},body,signal:attempt
+   })
+   if(resp.ok)return {ok:true,status:resp.status,data:await resp.json(),model}
+  }catch(error){
+   // 主模型自己的 15 秒到了、整體期限未到 → 改用備援。
+   if(!backup&&attempt.aborted&&!signal.aborted)continue
+   throw error
+  }
+  if((resp.status!==429&&resp.status!==503)||backup){
+   await resp.body?.cancel()
+   return {ok:false,status:resp.status,data:null,model}
   }
   const retryAfter=resp.headers.get('Retry-After')?.trim()
   const retryAt=retryAfter&&/^\d+$/.test(retryAfter)
    ? Date.now()+Number(retryAfter)*1000 : Date.parse(retryAfter||'')
   const backoff=1000+Math.random()*250
   const delay=Math.max(backoff,Number.isFinite(retryAt)?retryAt-Date.now():0)
-  if(Date.now()+delay>=deadline)return {resp,model}
   await resp.body?.cancel()
+  if(Date.now()+delay>=deadline)return {ok:false,status:resp.status,data:null,model}
   await new Promise(resolve=>setTimeout(resolve,delay))
  }
  throw new Error('No translation response')
@@ -94,13 +108,13 @@ async function handle(req:Request){
  const signal=AbortSignal.timeout(REQUEST_TIMEOUT_MS)
  let data,usedModel
  try{
-  const {resp,model}=await requestMenu(key,type,base64,signal)
-  if(!resp.ok){
+  const result=await requestMenu(key,type,base64,signal)
+  if(!result.ok){
    await refund()
-   return providerError(resp.status)
+   return providerError(result.status)
   }
-  usedModel=model
-  data=await resp.json() as any
+  usedModel=result.model
+  data=result.data
  }catch(error){
   await refund()
   if(signal.aborted||(error instanceof Error&&error.name==='TimeoutError')){
