@@ -194,6 +194,11 @@ header{padding-top:env(safe-area-inset-top)}
 .miniOwner{width:auto;min-height:38px;padding:4px 28px 4px 8px;font-size:.84rem}
 .statPill{border:1px solid #dbe4ec;border-radius:10px;padding:10px 12px;background:#fff;display:grid;gap:2px}
 .statPill strong{font-size:1.25rem;color:var(--navy)}
+.personalStatsGrid{display:grid;gap:8px}
+.personalStatsHero strong{font-size:1.45rem}
+.personalStatsRow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.personalStatsGrid .statPill{min-width:0}
+.personalStatsGrid .statPill small{white-space:normal;word-break:keep-all}
 .fxCalc label{display:grid;gap:4px;font-size:.85rem;font-weight:600}
 .packCache{background:#f3f6f9;border-radius:10px;padding:11px;font-size:.84rem;max-height:220px;overflow:auto;margin:0}
 .stampWallRoot{display:grid;gap:12px}

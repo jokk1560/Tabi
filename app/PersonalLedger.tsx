@@ -350,21 +350,23 @@ export function PersonalLedger({
       </div>
 
       {/* 總覽卡片 */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
-        <div className="seatCard" style={{ padding: 10 }}>
+      <div className="personalStatsGrid">
+        <div className="statPill personalStatsHero">
           <small>個人總花費</small>
-          <div><strong>NT$ {grandTotalTwd.toLocaleString()}</strong></div>
-          <small style={{ display: "block", marginTop: 4, opacity: 0.85 }}>
+          <strong style={{ whiteSpace: "nowrap" }}>NT$ {grandTotalTwd.toLocaleString()}</strong>
+          <small style={{ opacity: 0.85, lineHeight: 1.4 }}>
             私帳 NT$ {personalSubtotalTwd.toLocaleString()} ＋ 團體自己份額 NT$ {sharedShareTwd.toLocaleString()}
           </small>
         </div>
-        <div className="seatCard" style={{ padding: 10 }}>
-          <small>Suica 餘額</small>
-          <div><strong>¥ {Math.round(settings.suicaBalanceJpy).toLocaleString()}</strong></div>
-        </div>
-        <div className="seatCard" style={{ padding: 10 }}>
-          <small>預算剩餘</small>
-          <div><strong>{remainingBudget !== null ? `NT$ ${remainingBudget.toLocaleString()}` : "未設定"}</strong></div>
+        <div className="personalStatsRow">
+          <div className="statPill">
+            <small>Suica 餘額</small>
+            <strong style={{ whiteSpace: "nowrap" }}>¥ {Math.round(settings.suicaBalanceJpy).toLocaleString()}</strong>
+          </div>
+          <div className="statPill">
+            <small>預算剩餘</small>
+            <strong style={{ whiteSpace: "nowrap" }}>{remainingBudget !== null ? `NT$ ${remainingBudget.toLocaleString()}` : "未設定"}</strong>
+          </div>
         </div>
       </div>
 
