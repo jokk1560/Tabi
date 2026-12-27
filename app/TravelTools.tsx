@@ -26,10 +26,9 @@ import {ledger,type Row} from "./model"
 import {locate,mapUrl,mealTitles} from "./geo"
 import {getSparseTransitAlerts,loadFujiCache,verdictFromScore,TRIP_DATES} from "./fuji"
 import {publicTransit} from "./transit"
-import {MenuTranslate} from "./MenuTranslate"
 import {PersonalLedger} from "./PersonalLedger"
 
-export type ToolPanel='pack'|'phrases'|'menu'|'personal'|'meetup'|'packing'|'helpers'
+export type ToolPanel='pack'|'phrases'|'personal'|'meetup'|'packing'|'helpers'
 
 interface PhraseItem{
  cat:'點餐結帳'|'過敏禁忌'|'問路車站'|'遺失求助'|'自駕加油'
@@ -124,7 +123,7 @@ export function TravelTools({
  const availableTabs=useMemo(()=>[
   {id:'pack' as const,label:'今日交通包',icon:Briefcase},
   {id:'phrases' as const,label:'日文大字卡',icon:Languages},
-  ...(canPrivate?[{id:'menu' as const,label:'菜單翻譯',icon:Languages},{id:'personal' as const,label:'個人記帳',icon:Calculator}]:[]),
+  ...(canPrivate?[{id:'personal' as const,label:'個人記帳',icon:Calculator}]:[]),
   ...(canPrivate?[
    {id:'meetup' as const,label:'走散集合卡',icon:Users},
    {id:'packing' as const,label:'打包／自駕',icon:PackageCheck}
@@ -361,7 +360,6 @@ export function TravelTools({
    </div>
   </div>}
 
-  {panel==='menu'&&canPrivate&&<div className="toolBody"><MenuTranslate onToast={onToast}/></div>}
  {panel==='personal'&&canPrivate&&<div className="toolBody"><PersonalLedger me={me} offline={offline} onToast={onToast}/></div>}
   {panel==='meetup'&&canPrivate&&<div className="toolBody">
    <div className="cacheStatus">

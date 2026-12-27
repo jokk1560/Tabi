@@ -61,9 +61,9 @@ export async function POST(req: Request) {
 
   // 2. 語音「記帳」（Dictate Text）：解析失敗保留原文進待確認手動補，不遺失
   if (source === 'voice') {
-    const rawText = String(body.text || body.rawText || '').trim()
-    if (!rawText) return jsonReply({ error: '語音內容為空。' }, 400)
-    const parsed = parseExpenseText(rawText, defaultCurrency, now)
+    const rawText = String(body.text ?? body.rawText ?? '').trim()
+    if (!rawText) return jsonReply({ error: '語音內容為空，請確認捷徑已傳入 text 欄位。' }, 400)
+    const parsed = parseExpenseText(rawText, defaultCurrency, now, { allowBareTrailingAmount: true })
     const amount = parsed?.amount || 0
     const currency = parsed?.currency || defaultCurrency
     const merchant = parsed?.merchant || ''
@@ -85,7 +85,18 @@ export async function POST(req: Request) {
         category, merchant, '', paymentLabel, rawText.slice(0, 300), incomplete, duplicateOf, now, now
       )
       .run()
-    return jsonReply({ ok: true, id, status: 'pending', incomplete: Boolean(incomplete), duplicateOf })
+    return jsonReply({
+      ok: true,
+      id,
+      status: 'pending',
+      amount,
+      currency,
+      merchant,
+      category,
+      rawText: rawText.slice(0, 300),
+      incomplete: Boolean(incomplete),
+      duplicateOf,
+    })
   }
 
   // 3. 批次匯入（CSV / 貼上多行 / 截圖確認前暫存）

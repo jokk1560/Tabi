@@ -66,7 +66,6 @@ export async function POST(req: Request) {
       db.prepare('DELETE FROM personal_ledger WHERE seat=?').bind(seat),
       db.prepare('DELETE FROM personal_settings WHERE seat=?').bind(seat),
       db.prepare('DELETE FROM ai_usage_log WHERE seat=?').bind(seat),
-      db.prepare('DELETE FROM translate_usage WHERE seat=?').bind(seat),
     ])
     return jsonReply({ ok: true, clearedSeat: seat })
   }

@@ -412,6 +412,11 @@ export function PersonalLedger({
                     </span>
                     <small>{p.source} · {p.occurred_at.slice(0, 16).replace("T", " ")}</small>
                   </div>
+                  {p.raw_text && (
+                    <small style={{ color: "var(--muted)", wordBreak: "break-word" }}>
+                      原文：{p.raw_text}
+                    </small>
+                  )}
                   {(p.incomplete === 1 || p.amount <= 0 || !p.merchant) && (
                     <small style={{ color: "#d97706" }}>欄位不完整：請補齊金額或商家後再確認</small>
                   )}
