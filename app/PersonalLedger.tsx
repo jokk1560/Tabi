@@ -39,11 +39,13 @@ export function PersonalLedger({
   offline,
   onToast,
   onShareToGroup,
+  sharedMyCostTwd = 0,
 }: {
   me: number
   offline: boolean
   onToast: (msg: string) => void
   onShareToGroup?: (item: { title: string; amount: number; currency: "JPY" | "TWD" }) => void
+  sharedMyCostTwd?: number
 }) {
   const fx = useAutoFx(true)
   const jpyToTwd = Number(fx?.rate) || 0.205
@@ -326,7 +328,10 @@ export function PersonalLedger({
 
   if (me < 0) return <p className="advice">請先登入旅伴席位以使用個人記帳。</p>
 
-  const remainingBudget = settings.budgetTwd > 0 ? settings.budgetTwd - stats.totalTwd : null
+  const personalSubtotalTwd = stats.totalTwd
+  const sharedShareTwd = Math.round(sharedMyCostTwd || 0)
+  const grandTotalTwd = personalSubtotalTwd + sharedShareTwd
+  const remainingBudget = settings.budgetTwd > 0 ? settings.budgetTwd - grandTotalTwd : null
 
   return (
     <div className="stack" style={{ gap: 12 }}>
@@ -347,8 +352,11 @@ export function PersonalLedger({
       {/* 總覽卡片 */}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(3, minmax(0, 1fr))", gap: 8 }}>
         <div className="seatCard" style={{ padding: 10 }}>
-          <small>個人總支出</small>
-          <div><strong>NT$ {stats.totalTwd.toLocaleString()}</strong></div>
+          <small>個人總花費</small>
+          <div><strong>NT$ {grandTotalTwd.toLocaleString()}</strong></div>
+          <small style={{ display: "block", marginTop: 4, opacity: 0.85 }}>
+            私帳 NT$ {personalSubtotalTwd.toLocaleString()} ＋ 團體自己份額 NT$ {sharedShareTwd.toLocaleString()}
+          </small>
         </div>
         <div className="seatCard" style={{ padding: 10 }}>
           <small>Suica 餘額</small>

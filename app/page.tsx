@@ -147,6 +147,8 @@ function saveOrder(automatic=false){
 const nextDaySchedule=day<7?[...kind('event').filter(x=>x.day===day+1).sort(sortTime),...kind('meal').filter(x=>x.day===day+1)].filter(x=>!x.skipped).sort(ordered):[]
 const [toolsPanel,setToolsPanel]=useState<ToolPanel>('pack')
 const [ledgerMode,setLedgerMode]=useState<'group'|'personal'>('group')
+const [quickTarget,setQuickTarget]=useState<'shared'|'personal'>('shared')
+const [personalRev,setPersonalRev]=useState(0)
 const stops=schedule.filter(x=>!!locate(x))
 const unplacedMeals=schedule.filter(x=>(x.kind==='meal'||x.cat==='餐飲')&&!locate(x)).length
 const collisions=overlappingRows(live,day)
@@ -223,7 +225,38 @@ function billFor(x?:Row){
  const item=startBill(newId(),me,day,today(),x)
  if(item.cur==='JPY')item.rate=fxQuote.rate
  setAutoRate(item.rate||'')
+ setQuickTarget(!x&&ledgerMode==='personal'?'personal':'shared')
  D(item);show('quickBill')
+}
+async function submitQuickPersonal(e:FormEvent){
+ e.preventDefault()
+ if(busy||!d.amount||!d.title.trim())return
+ B(true)
+ try{
+  const res=await fetch('/api/personal/ledger',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({
+    status:'confirmed',
+    entryType:'expense',
+    source:'manual',
+    amount:d.amount,
+    currency:d.cur==='TWD'?'TWD':'JPY',
+    twdOverride:d.cur==='JPY'&&d.twd&&!d.rate?d.twd:null,
+    category:'其他',
+    merchant:d.title.trim(),
+    occurredAt:d.date||today(),
+   }),
+  })
+  if(!res.ok)throw new Error('儲存失敗')
+  setPersonalRev(v=>v+1)
+  close(true)
+  toast('已記到私帳紀錄')
+ }catch{
+  W('儲存私帳失敗，請稍後再試')
+ }finally{
+  B(false)
+ }
 }
 const comments=(x:Row)=>kind('comment').filter(y=>y.parent===x.id)
 const votes=(x:Row)=>kind('vote').filter(y=>y.parent===x.id&&y.done)
@@ -778,7 +811,7 @@ const [newVersion,setNewVersion]=useState('')
 <button type="button" role="tab" aria-selected={ledgerMode==='group'} className={ledgerMode==='group'?'selected':''} onClick={()=>setLedgerMode('group')}>團體分帳</button>
 <button type="button" role="tab" aria-selected={ledgerMode==='personal'} className={ledgerMode==='personal'?'selected':''} onClick={()=>setLedgerMode('personal')}>私帳紀錄</button>
 </div>}
-{ledgerMode==='personal'&&!isShareMode&&me>=0?<PersonalLedger me={me} offline={sync==='離線中'} onToast={toast}/>:(isReadOnly?<section className="panel block"><div className="empty"><ShieldCheck/><b>旅行分帳僅限三位旅伴檢視</b>為保護同行旅伴帳務隱私，公開唯讀瀏覽已自動隱藏公帳與預算資料。</div></section>:<>
+{ledgerMode==='personal'&&!isShareMode&&me>=0?<PersonalLedger key={personalRev} me={me} offline={sync==='離線中'} onToast={toast} sharedMyCostTwd={cost[me]||0}/>:(isReadOnly?<section className="panel block"><div className="empty"><ShieldCheck/><b>旅行分帳僅限三位旅伴檢視</b>為保護同行旅伴帳務隱私，公開唯讀瀏覽已自動隱藏公帳與預算資料。</div></section>:<>
 <section className="finances panel"><div className="money"><small>已同步支出合計</small><strong>{cash(total)}</strong><span>每人平均約 {cash(Math.round(total/3))}</span>{pendingTwdCount>0&&<span>另有 {pendingTwdCount} 筆待補台幣（¥{pendingJpyTotal.toLocaleString()}）</span>}{config.amount&&<span>團體預算 {cash(config.amount)} · {pendingTwdCount?'暫餘':'餘'} {cash(config.amount-total)}</span>}</div>
 {ids.map(i=><div className="person" key={i}><b>{ava(i)}{names[i]}</b><span>已付 {cash(paid[i])}</span><span>應攤 {cash(cost[i])}</span><strong className={net[i]<0?'red':''}>{box.length?'待同步核對':net[i]===0?(pendingTwdCount?'待補台幣':'已結清'):(pendingTwdCount?'暫估':'')+(net[i]<0?'應付 ':'應收 ')+cash(Math.abs(net[i]))}</strong></div>)}</section>
 {pendingTwdCount>0&&<div className="alert">尚有 {pendingTwdCount} 筆日圓支出（合計 ¥{pendingJpyTotal.toLocaleString()}）待補台幣／匯率，暫不計入結算。<button className="ink" onClick={()=>V('待補台幣')}>查看待補明細</button></div>}
@@ -809,7 +842,7 @@ const [newVersion,setNewVersion]=useState('')
  <p>{d.skipped?'恢復後會依原時段列入三人的行程。':'三人的下一站、試算和導航都會跳過這一站。原時段與備註會保留，可從當日行程的「已略過」恢復。'}</p>
  <div className="focusActions"><button className="outline" onClick={()=>close()}>取消</button>
  <button className="primary" disabled={locked} onClick={()=>write({op:crypto.randomUUID(),rows:[{...d,skipped:!d.skipped}]},false,true)}>{d.skipped?'確認恢復':'三人同步略過'}</button></div></div>}
-{!isReadOnly&&modal==='quickBill'&&<QuickExpense item={d} names={names} logs={logs} patch={patch} fx={fxQuote} full={()=>show('edit')} submit={submit} busy={busy} warning={warn}/>}
+{!isReadOnly&&modal==='quickBill'&&<QuickExpense item={d} names={names} logs={logs} patch={patch} fx={fxQuote} full={()=>show('edit')} submit={!isShareMode&&me>=0&&!d.parent&&quickTarget==='personal'?submitQuickPersonal:submit} busy={busy} warning={warn} canPersonal={!isShareMode&&me>=0&&!d.parent} target={quickTarget} onTargetChange={setQuickTarget}/>}
 {!isReadOnly&&modal==='delay'&&<DelaySheet day={day} rows={live} now={now} locked={locked} offline={sync!=='已同步'} editTime={editTime} rev={book.rev} close={()=>close()} apply={(rows,baseRev)=>write({rows,baseRev,op:crypto.randomUUID()},false,true)}/>}
 {!isReadOnly&&(modal==='locations'||modal==='bills')&&<Outstanding locations={modal==='locations'} items={overview[modal]} names={names} edit={edit}/>}
 {!isReadOnly&&(modal==='checks'||modal==='reservations')&&<CheckCenter initial={modal==='reservations'?'已訂待核':'全部'} rows={live} names={names} me={me} today={today()} edit={edit} locked={locked} complete={x=>save([x.kind==='task'?{...x,done:true}:{...x,state:'已定案'}],true)}/>}
