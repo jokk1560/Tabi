@@ -3,6 +3,11 @@ export type SessionEnv = {
   TABI_SESSION_SECRET?: string;
   TABI_ROSTER_SHA256?: string;
   GEMINI_API_KEY?: string;
+  SENTRY_DSN?: string;
+  RESEND_API_KEY?: string;
+  RESEND_FROM?: string;
+  TABI_ORIGIN?: string;
+  PHOTOS?: R2Bucket;
 };
 
 export type SessionClaims = { sub: string; email: string; exp: number };
