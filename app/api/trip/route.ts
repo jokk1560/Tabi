@@ -21,6 +21,7 @@ function safeEqual(a:string,b:string){
 }
 
 async function handle(req:Request){
+ try{
  const url=new URL(req.url)
  const values=url.searchParams.getAll('share')
  if(values.length&&(values.length!==1||!values[0].trim()))return send({shareInvalid:true},403)
@@ -47,7 +48,9 @@ async function handle(req:Request){
  const db=env.DB
  for(let attempt=0;attempt<6;attempt++){
   const current=await db.prepare('SELECT rev, content FROM journal WHERE id=1').first<{rev:number,content:string}>()
-  const base=current?.rev??0,s:Data=current?JSON.parse(current.content):init()
+  const base=current?.rev??0
+  const parsed:Partial<Data>|null=current?JSON.parse(current.content):null
+  const s:Data=parsed?{...parsed,users:Array.isArray(parsed.users)?parsed.users:[],rows:Array.isArray(parsed.rows)?parsed.rows:[],ops:Array.isArray(parsed.ops)?parsed.ops:[],log:Array.isArray(parsed.log)?parsed.log:[]}:init()
 
   if(!post&&shareParam){
    if(!s.shareToken||!safeEqual(shareParam,s.shareToken)){
@@ -134,6 +137,11 @@ async function handle(req:Request){
   if(res.meta.changes)return send(fullView(base+1))
  }
  return send({error:'稍後重試'},503)
+ }catch(err){
+  const msg=err instanceof Error?err.message:String(err)
+  console.error('[api/trip] unhandled error:',err)
+  return send({error:'伺服器處理失敗：'+msg},500)
+ }
 }
 export const GET=handle
 export const POST=handle

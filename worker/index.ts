@@ -87,12 +87,24 @@ export default {
       headers.set(IDENTITY_PREFIX + "email", claims.email);
     }
 
-    const res = await (app as unknown as Handler).fetch(new Request(req, { headers }), env, ctx);
-    if (!claims && rawCookie) {
-      const out = new Response(res.body, res);
-      out.headers.append("Set-Cookie", sessionCookie("", 0, secure));
-      return out;
+    try {
+      const res = await (app as unknown as Handler).fetch(new Request(req, { headers }), env, ctx);
+      if (!claims && rawCookie) {
+        const out = new Response(res.body, res);
+        out.headers.append("Set-Cookie", sessionCookie("", 0, secure));
+        return out;
+      }
+      return res;
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error("[worker] unhandled fetch error:", url.pathname, err);
+      if (url.pathname.startsWith("/api/")) {
+        return Response.json(
+          { error: "伺服器發生未預期錯誤：" + msg },
+          { status: 500, headers: { "Cache-Control": "private, no-store" } }
+        );
+      }
+      return new Response("Internal Server Error", { status: 500, headers: { "Content-Type": "text/plain; charset=utf-8" } });
     }
-    return res;
   },
 };

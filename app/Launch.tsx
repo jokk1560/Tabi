@@ -15,7 +15,7 @@ export function useLaunch(open:(tool:string)=>void){
    .then(()=>navigator.serviceWorker.ready).then(async registration=>{
     if(new URLSearchParams(location.search).has('share'))return
     const assets=performance.getEntriesByType('resource').map(x=>x.name).filter(url=>url.startsWith(location.origin+'/')&&/\.(?:css|m?js|woff2?)(?:[?]|$)/.test(url))
-    const cache=await caches.open('tabi-shell-v24')
+    const cache=await caches.open('tabi-shell-v25')
     if(await cache.match('/')&&(await Promise.all(assets.map(url=>cache.match(url)))).every(Boolean))return
     registration.active?.postMessage({type:'tabi-warm',assets})
    }).catch(()=>{})

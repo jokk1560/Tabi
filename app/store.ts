@@ -18,6 +18,10 @@ export const shareParse=z.object({op:z.string().uuid(),shareAction:z.enum(['rota
 export type Data={users:string[],rows:Row[],ops:string[],log:Book['log'],receipts?:Record<string,string>,shareToken?:string,retiredSeatAReleased?:boolean}
 export function init():Data{return {users:[],rows:seed(),ops:[],log:[]}}
 export function update(s:Data,u:number,version:number,input:z.infer<typeof parse>){
+ if(!Array.isArray(s.ops))s.ops=[]
+ if(!Array.isArray(s.log))s.log=[]
+ if(!Array.isArray(s.rows))s.rows=[]
+ if(!Array.isArray(s.users))s.users=[]
  if(s.ops.includes(input.op))return 200
  if(input.requires?.some(op=>!s.ops.includes(op)))return 409
  if(input.baseRev!==undefined&&input.baseRev!==version)return 409
