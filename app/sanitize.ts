@@ -11,6 +11,22 @@ const JP_CHOME_RE=/\d{1,3}丁目\s*\d{1,4}(?:[-－番地號之]+\d{1,4})*(?:號|
 const ROOM_ADDR_RE=/(?:門牌|房號|房間|棟|號樓|樓層)\s*[:：#]?\s*[A-Z0-9-]{1,10}/gi
 const PHONE_RE=/(?:\+81|\+886|0\d{1,4})[-\s]\d{2,4}[-\s]\d{3,4}/g
 const EMAIL_RE=/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g
+// Money written without a currency unit, e.g. 每人3000 / 一人 1,500 / 三人共9000 /
+// 人均 2000 / 合計 1800, incl. full-width and Chinese numerals. The trailing
+// negative lookahead keeps counts like 每人一張票 / 每人一份 intact.
+const NUM='(?:[0-9０-９][0-9０-９,，.．]*|[零〇一二三四五六七八九十百千萬万兩两]+)'
+const UNIT='(?:元|圓|円|塊錢|塊|日幣|日圓|日元|台幣|新台幣|JPY|TWD)'
+const COUNT_AFTER='(?![張张個个份天晚人次號号站歲岁])'
+const MONEY_RE=new RegExp([
+ `(?:每人|一人|人均|每位|一位|合計|總共|總計|共計|門票|票價|餐費|費用|預算|價格|金額|售價|房價|車資|公帳|付款)\\s*[:：]?\\s*${NUM}\\s*${UNIT}?${COUNT_AFTER}`,
+ `(?:[0-9０-９]+|[一二三四五六七八九十兩两]+)人\\s*共\\s*[:：]?\\s*${NUM}\\s*${UNIT}?${COUNT_AFTER}`,
+ `(?:新台幣|台幣|日圓|日幣|日元|NT\\$?|JPY|TWD|[$¥￥＄])\\s*[:：]?\\s*${NUM}`,
+ `${NUM}\\s*${UNIT}`,
+].join('|'),'gi')
+
+export function redactMoneyText(text:string):string{
+ return text.replace(MONEY_RE,'[金額已隱藏]')
+}
 
 export function isAccommodationRow(x:Row):boolean{
  if(x.cat==='住宿')return true
@@ -33,6 +49,7 @@ export function redactSensitiveText(text:string|undefined,opts?:{isAccommodation
   .replace(POSTAL_RE,'[已隱藏郵遞區號]')
   .replace(JP_CHOME_RE,'[已隱藏門牌]')
   .replace(ROOM_ADDR_RE,'[已隱藏門牌]')
+ out=redactMoneyText(out)
  // Avoid false-positive match on ISO dates like 2027-01-14 (4 digits at start)
  out=out.replace(/(?<!\d)\b\d{1,3}-\d{1,4}-\d{1,4}\b/g,m=>{
   if(/^\d{4}-/.test(m))return m
@@ -101,11 +118,10 @@ export function sanitizeRowsForPublic(rows:Row[]):Row[]{
 export function publicItinerary(rows:Row[]):Row[]{
  const safe=(v?:string)=>redactSensitiveText(v)
    ?.replace(/https?:\/\/\S+/gi,'[連結已隱藏]')
-   .replace(/(?:新台幣|台幣|日圓|日幣|日元|費用|預算|價格|公帳|付款|NT\$?|JPY|TWD|[$¥￥＄])\s*[:：]?\s*[\d,.]+|[\d,.]+\s*(?:元|圓|円|塊|日幣|日圓|台幣|JPY|TWD)/gi,'[金額已隱藏]')
  return sanitizeRowsForPublic(rows).filter(x=>!x.skipped&&['day','meal','event'].includes(x.kind)).map(x=>{
    const accommodation=isAccommodationRow(x)
    return {id:x.id,kind:x.kind,v:x.v,day:x.day,time:x.time,endTime:x.endTime,endsNextDay:x.endsNextDay,
     title:accommodation?'住宿安排':safe(x.title)||'行程',cat:x.cat,state:x.state,slot:x.slot,
-    place:accommodation?undefined:safe(x.place),seq:x.seq}
+    place:accommodation?undefined:safe(x.place),seq:x.seq,rank:x.rank}
  })
 }

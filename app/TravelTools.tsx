@@ -92,6 +92,8 @@ export function TravelTools({
  placeLabel,
  dateLabel,
  rows,
+ syncedTotal,
+ waitingCount=0,
  schedule,
  nextDaySchedule,
  names,
@@ -108,6 +110,8 @@ export function TravelTools({
  placeLabel:string
  dateLabel:string
  rows:Row[]
+ syncedTotal?:number
+ waitingCount?:number
  schedule:Row[]
  nextDaySchedule:Row[]
  names:string[]
@@ -270,7 +274,8 @@ export function TravelTools({
   if(canPrivate){
    lines.push('','## 今日公帳小計')
    lines.push(`- ${tripDate} 已記台幣支出：NT$${todaySpentTwd.toLocaleString()}${todayPendingJpy?`（另有 ¥${todayPendingJpy.toLocaleString()} 待補台幣）`:''}`)
-   if(configRow?.amount&&ledgerSummary)lines.push(`- 團體預算${ledgerSummary.pendingTwdCount?'暫餘（尚有未換算支出）':'剩餘'}：NT$${(configRow.amount-ledgerSummary.total).toLocaleString()}`)
+   if(ledgerSummary)lines.push(`- 已同步支出：NT$${(syncedTotal??ledgerSummary.total).toLocaleString()}${waitingCount?`／待同步淨額 NT$${(ledgerSummary.total-(syncedTotal??ledgerSummary.total)).toLocaleString()}／預估合計 NT$${ledgerSummary.total.toLocaleString()}`:''}`)
+   if(configRow?.amount&&ledgerSummary)lines.push(`- 團體預算${ledgerSummary.pendingTwdCount||waitingCount?'暫餘（尚有未換算或待同步支出）':'剩餘'}：NT$${(configRow.amount-ledgerSummary.total).toLocaleString()}`)
   }
   lines.push('','## 明天第一站')
   const firstNext=[...nextDaySchedule].sort((a,b)=>(a.time||'99').localeCompare(b.time||'99'))[0]
@@ -429,7 +434,7 @@ export function TravelTools({
     <h3><Calculator/>旅費小幫手（僅三位旅伴可見）</h3>
     <div className="two">
      <div className="statPill"><small>{tripDate} 今日已花</small><strong>NT${todaySpentTwd.toLocaleString()}</strong>{todayPendingJpy>0&&<small>+{todayPendingJpy.toLocaleString()} JPY 待補</small>}</div>
-     <div className="statPill"><small>{configRow?.amount?(ledgerSummary.pendingTwdCount?'團體預算暫餘':'團體預算剩餘'):'已換算支出'}</small><strong>NT${(configRow?.amount?configRow.amount-ledgerSummary.total:ledgerSummary.total).toLocaleString()}</strong><small>累計 {ledgerSummary.pendingTwdCount} 筆待補台幣</small></div>
+     <div className="statPill"><small>{configRow?.amount?(ledgerSummary.pendingTwdCount||waitingCount?'團體預算暫餘':'團體預算剩餘'):'預估支出合計'}</small><strong>NT${(configRow?.amount?configRow.amount-ledgerSummary.total:ledgerSummary.total).toLocaleString()}</strong><small>已同步 NT${(syncedTotal??ledgerSummary.total).toLocaleString()}{waitingCount?` · 待同步淨額 NT${(ledgerSummary.total-(syncedTotal??ledgerSummary.total)).toLocaleString()}`:''} · 累計 {ledgerSummary.pendingTwdCount} 筆待補台幣</small></div>
     </div>
     <div className="two fxCalc">
      <label>日圓試算（JPY）<input type="number" inputMode="numeric" value={calcJpy} onChange={e=>setCalcJpy(e.target.value)}/></label>

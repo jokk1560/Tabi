@@ -280,6 +280,7 @@ function editTime(x:Row){D({...x});show('time')}
 const chosen=live.find(x=>x.id===detail)
 const logs=live.filter(x=>['expense','transfer'].includes(x.kind)).sort((a,b)=>b.date!.localeCompare(a.date!)||b.seq!-a.seq!)
 const {total,paid,cost,net,pay,pendingTwdCount,pendingJpyTotal}=ledger(book.rows.filter(x=>!x.removed&&['expense','transfer'].includes(x.kind)))
+const previewTotal=ledger(logs).total,waitingNet=previewTotal-total,waitingIds=new Set(waiting.flatMap(a=>a.rows.map(y=>y.id)))
 const shownLogs=logs.filter(x=>view==='待補台幣'?x.kind==='expense'&&!x.twd:view==='全部'||view===names[x.member!]||view===(x.kind==='expense'?'支出':'還款'))
 const config=live.find(x=>x.id==='config')||row('config','config','旅程設定')
 const ava=(i:number)=><Av key={i} i={i} name={names[i]||'旅伴 '+'ABC'[i]}/>
@@ -670,7 +671,7 @@ async function submit(e:FormEvent){
 function csv(){
  if(isReadOnly)return
  const safe=(s:string)=>'"'+(/^[\s]*[=+@-]/.test(s)?"'":"")+s.replaceAll('"','""')+'"'
- saveFile('旅伴手帳-帳本.csv','\uFEFF'+[['日期','類別','名稱','付款人','分攤人或收款人','幣別','原價','匯率','台幣','備註',...names.map(n=>n+'分攤')],...logs.map(x=>[x.date,x.kind==='transfer'?'還款':x.cat,x.title,names[x.member!],x.shares!.map(i=>names[i]).join('、'),x.cur,x.amount,x.rate,x.twd??'待補台幣',x.note,...(x.kind==='expense'?(x.twd?shares(x):['','','']):[])])].map(l=>l.map(t=>safe(String(t??''))).join(',')).join('\r\n'))}
+ saveFile('旅伴手帳-帳本.csv','\uFEFF'+[['日期','類別','名稱','付款人','分攤人或收款人','幣別','原價','匯率','台幣','備註',...names.map(n=>n+'分攤')],...logs.map(x=>[x.date,x.kind==='transfer'?'還款':x.cat,x.title,names[x.member!],x.shares!.map(i=>names[i]).join('、'),x.cur,x.amount,x.rate,x.twd??'待補台幣',(waitingIds.has(x.id)?'待同步 '+(x.note||''):x.note),...(x.kind==='expense'&&x.twd?shares(x):['','',''])])].map(l=>l.map(t=>safe(String(t??''))).join(',')).join('\r\n'))}
 function exportBook(){
  const lines=['# 東京・富士山｜三人旅伴手帳','2027/1/14–21 · 修訂 '+book.rev+' · 匯出 '+fmt(Date.now())+'（臺灣）','旅伴：'+names.join('、')]
  for(let i=0;i<8;i++){lines.push('','## '+dateOf(i)+' '+places[i]);for(const m of ids)if(!slot(live,i,m))lines.push('- '+mealTitles[m]+'｜待安排')
@@ -679,7 +680,7 @@ function exportBook(){
  if(isReadOnly){
   lines.push('','（公開唯讀匯出已自動隱藏待辦、公帳與預算金額及異動紀錄）')
  }else{
-  lines.push('','## 待辦',...tasks.map(x=>'- ['+(x.done?'x':' ')+'] '+x.title+' '+(names[x.member!]||'未指派')+' '+(x.note||'')),'','## 已記支出 '+cash(total)+(pendingTwdCount?'（另有 '+pendingTwdCount+' 筆日圓待補台幣）':''),...logs.map(x=>'- '+[x.date,x.kind==='transfer'?'還款':'支出',x.title,names[x.member!],x.cur,x.amount,x.twd?cash(x.twd):'待補台幣',x.shares!.map(i=>names[i]+(x.parts?' '+cash(x.parts[i]):'')).join('、'),x.note].join(' ｜ ')),...pay.map(p=>names[p.a]+' 需付 '+names[p.b]+' '+cash(p.n)),'','## 最近異動',...book.log.map(x=>'- '+fmt(x.at)+' '+names[x.by]+' '+x.label))
+  lines.push('','## 待辦',...tasks.map(x=>'- ['+(x.done?'x':' ')+'] '+x.title+' '+(names[x.member!]||'未指派')+' '+(x.note||'')),'','## 已記支出 已同步 '+cash(total)+(waiting.length?'／待同步淨額 '+cash(waitingNet)+'／預估合計 '+cash(previewTotal):'')+(pendingTwdCount?'（另有 '+pendingTwdCount+' 筆日圓待補台幣）':''),...logs.map(x=>'- '+[x.date,x.kind==='transfer'?'還款':'支出',waitingIds.has(x.id)?'[待同步] '+x.title:x.title,names[x.member!],x.cur,x.amount,x.twd?cash(x.twd):'待補台幣',x.shares!.map(i=>names[i]+(x.parts?' '+cash(x.parts[i]):'')).join('、'),x.note].join(' ｜ ')),...pay.map(p=>names[p.a]+' 需付 '+names[p.b]+' '+cash(p.n)),'','## 最近異動',...book.log.map(x=>'- '+fmt(x.at)+' '+names[x.by]+' '+x.label))
  }
  saveFile('東京富士山-手帳-r'+book.rev+'.md',lines.join('\n'))
 }
@@ -822,7 +823,7 @@ const [newVersion,setNewVersion]=useState('')
 </div><aside>{isShareMode||me<0?<LaunchBar open={tool} installed={launch.installed}/>:<button className="ink" onClick={()=>tool('install')}>{launch.installed?'啟動設定':'加到主畫面'}</button>}
 
 <section className="panel block"><div className="heading"><h3><Wallet/>旅行分帳</h3>{!isReadOnly&&<button className="ink" onClick={()=>change(2)}>分帳明細<ChevronRight/></button>}</div>
-{isReadOnly?<p className="muted sub">公帳總額、每人分攤與預算僅限三位旅伴檢視，公開唯讀連結已自動隱藏。</p>:<><div className="summary"><div><small>三人已記支出</small><strong>{cash(total)}</strong></div><button className="outline" onClick={()=>billFor()}><Plus/>記一筆</button></div>
+{isReadOnly?<p className="muted sub">公帳總額、每人分攤與預算僅限三位旅伴檢視，公開唯讀連結已自動隱藏。</p>:<><div className="summary"><div><small>三人已同步支出</small><strong>{cash(total)}</strong>{waiting.length>0&&<small>待同步淨額 {cash(waitingNet)} · 預估 {cash(previewTotal)}</small>}</div><button className="outline" onClick={()=>billFor()}><Plus/>記一筆</button></div>
 <div className="muted sub">{logs.length?'平均每人約 '+cash(Math.round(total/3))+(pendingTwdCount?' · 另有 '+pendingTwdCount+' 筆待補台幣':''):'尚未記帳，已訂費用待補'}</div></>}</section>
 <section className="panel block"><div className="heading"><h3><MessagesSquare/>提案討論</h3><button className="ink" onClick={()=>change(1)}>全部提案<ChevronRight/></button></div>
 {featured?<><button className="feature" onClick={()=>see(featured)}><small>{featured.favorite&&!featured.done?"收藏 · 待排日期":<>DAY {featured.day+1}</>}　{featured.cat}提案</small><b>{featured.title}</b><span>{featured.note}</span></button>{ideaActions(featured)}</>:!isReadOnly?<button className="outline" onClick={()=>make('idea')}>提出新想法</button>:<p className="muted sub">目前沒有討論中的提案。</p>}</section>
@@ -838,7 +839,7 @@ const [newVersion,setNewVersion]=useState('')
 <button type="button" role="tab" aria-selected={ledgerMode==='personal'} className={ledgerMode==='personal'?'selected':''} onClick={()=>setLedgerMode('personal')}>私帳紀錄</button>
 </div>}
 {ledgerMode==='personal'&&!isShareMode&&me>=0?<PersonalLedger key={personalRev} me={me} offline={sync==='離線中'} onToast={toast} sharedMyCostTwd={cost[me]||0}/>:(isReadOnly?<section className="panel block"><div className="empty"><ShieldCheck/><b>旅行分帳僅限三位旅伴檢視</b>為保護同行旅伴帳務隱私，公開唯讀瀏覽已自動隱藏公帳與預算資料。</div></section>:<>
-<section className="finances panel"><div className="money"><small>已同步支出合計</small><strong>{cash(total)}</strong><span>每人平均約 {cash(Math.round(total/3))}</span>{pendingTwdCount>0&&<span>另有 {pendingTwdCount} 筆待補台幣（¥{pendingJpyTotal.toLocaleString()}）</span>}{config.amount&&<span>團體預算 {cash(config.amount)} · {pendingTwdCount?'暫餘':'餘'} {cash(config.amount-total)}</span>}</div>
+<section className="finances panel"><div className="money"><small>已同步支出合計</small><strong>{cash(total)}</strong><span>每人平均約 {cash(Math.round(total/3))}</span>{pendingTwdCount>0&&<span>另有 {pendingTwdCount} 筆待補台幣（¥{pendingJpyTotal.toLocaleString()}）</span>}{waiting.length>0&&<span>待同步淨額 {cash(waitingNet)} · 預估合計 {cash(previewTotal)}</span>}{config.amount&&<span>團體預算 {cash(config.amount)} · {pendingTwdCount||waiting.length?'暫餘':'餘'} {cash(config.amount-previewTotal)}</span>}</div>
 {ids.map(i=><div className="person" key={i}><b>{ava(i)}{names[i]}</b><span>已付 {cash(paid[i])}</span><span>應攤 {cash(cost[i])}</span><strong className={net[i]<0?'red':''}>{box.length?'待同步核對':net[i]===0?(pendingTwdCount?'待補台幣':'已結清'):(pendingTwdCount?'暫估':'')+(net[i]<0?'應付 ':'應收 ')+cash(Math.abs(net[i]))}</strong></div>)}</section>
 {pendingTwdCount>0&&<div className="alert">尚有 {pendingTwdCount} 筆日圓支出（合計 ¥{pendingJpyTotal.toLocaleString()}）待補台幣／匯率，暫不計入結算。<button className="ink" onClick={()=>V('待補台幣')}>查看待補明細</button></div>}
 <div className="columns"><section className="panel block"><div className="heading"><h3><ReceiptText/>收支明細</h3><button className="ink" onClick={csv}><Download/>匯出 CSV</button></div>
@@ -895,6 +896,8 @@ const [newVersion,setNewVersion]=useState('')
  placeLabel={places[day]}
  dateLabel={dateOf(day)}
  rows={live}
+ syncedTotal={total}
+ waitingCount={waiting.length}
  schedule={schedule}
  nextDaySchedule={nextDaySchedule}
  names={names}
