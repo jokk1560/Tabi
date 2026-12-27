@@ -1,11 +1,87 @@
 "use client"
-import {useRef,useState} from "react"
+import {useMemo,useRef,useState} from "react"
 import {Camera,Download,ImagePlus,Languages} from "lucide-react"
 
 // 菜單照片翻譯（精簡版）：選圖 → 確認送 Google → 中文疊圖／原圖／中日對照。
 // 只在三席位私人模式掛載（TravelTools canPrivate），公開唯讀連結看不到入口。
 type Item={kind:string,jp:string,zh:string,box:[number,number,number,number],vertical:boolean,uncertain:boolean}
+type Box=[number,number,number,number]
 type View='overlay'|'original'|'compare'
+
+function clampBox(raw:Box):Box{
+ let [t,l,b,r]=raw
+ if(t>b)[t,b]=[b,t]
+ if(l>r)[l,r]=[r,l]
+ t=Math.max(0,Math.min(1000,t))
+ l=Math.max(0,Math.min(1000,l))
+ b=Math.max(0,Math.min(1000,b))
+ r=Math.max(0,Math.min(1000,r))
+ if(b-t<18){const m=(t+b)/2;t=Math.max(0,m-9);b=Math.min(1000,t+18);if(b-t<18)t=Math.max(0,b-18)}
+ if(r-l<35){const m=(l+r)/2;l=Math.max(0,m-17.5);r=Math.min(1000,l+35);if(r-l<35)l=Math.max(0,r-35)}
+ return [t,l,b,r]
+}
+
+// 消除相鄰標籤重疊並夾限於圖片邊界 [0, 1000]
+function resolveOverlayBoxes(items:Item[]):Box[]{
+ const boxes=items.map(it=>clampBox(it.box))
+ const order=boxes.map((_,i)=>i).sort((a,b)=>boxes[a][0]-boxes[b][0]||boxes[a][1]-boxes[b][1])
+ const gap=2
+ for(let i=0;i<order.length;i++){
+  for(let j=i+1;j<order.length;j++){
+   const ia=order[i],ib=order[j]
+   const a=boxes[ia],b=boxes[ib]
+   const ox=Math.min(a[3],b[3])-Math.max(a[1],b[1])
+   const oy=Math.min(a[2],b[2])-Math.max(a[0],b[0])
+   if(ox<=0||oy<=0)continue
+   if(oy<=ox){
+    const mid=(a[2]+b[0])/2
+    const newAB=Math.max(a[0]+10,mid-gap/2)
+    const newBT=Math.min(b[2]-10,mid+gap/2)
+    if(newAB<newBT){a[2]=newAB;b[0]=newBT}
+    else{b[0]=Math.min(990,a[2]+gap);if(b[2]<=b[0]+10)b[2]=Math.min(1000,b[0]+14)}
+   }else{
+    if(a[1]<=b[1]){
+     const mid=(a[3]+b[1])/2
+     const newAR=Math.max(a[1]+16,mid-gap/2)
+     const newBL=Math.min(b[3]-16,mid+gap/2)
+     if(newAR<newBL){a[3]=newAR;b[1]=newBL}
+    }else{
+     const mid=(b[3]+a[1])/2
+     const newBR=Math.max(b[1]+16,mid-gap/2)
+     const newAL=Math.min(a[3]-16,mid+gap/2)
+     if(newBR<newAL){b[3]=newBR;a[1]=newAL}
+    }
+   }
+  }
+ }
+ return boxes.map(([t,l,b,r])=>[Math.max(0,t),Math.max(0,l),Math.min(1000,Math.max(t+10,b)),Math.min(1000,Math.max(l+16,r))])
+}
+
+function weightedLength(text:string):number{
+ let n=0
+ for(const ch of text)n+=/[\x20-\x7e]/.test(ch)?0.58:1
+ return Math.max(1,n)
+}
+
+function fitOverlayText(text:string,boxW:number,boxH:number,verticalHint:boolean){
+ const isVert=(verticalHint&&boxH>boxW*1.15)||(boxH>boxW*1.85)
+ const len=weightedLength(text)
+ let best=1.4
+ if(isVert){
+  for(let cols=1;cols<=3;cols++){
+   const fsH=(boxH*0.9)/Math.max(1,len/cols)
+   const fsW=(boxW*0.86)/(cols*1.18)
+   best=Math.max(best,Math.min(fsH,fsW))
+  }
+ }else{
+  for(let lines=1;lines<=4;lines++){
+   const fsW=(boxW*0.92)/Math.max(1,len/lines)
+   const fsH=(boxH*0.88)/(lines*1.18)
+   best=Math.max(best,Math.min(fsW,fsH))
+  }
+ }
+ return {isVert,fontSizeCqw:Math.min(4.6,Math.max(1.35,best))}
+}
 
 export function MenuTranslate({onToast}:{onToast:(m:string)=>void}){
  const [url,setUrl]=useState('')
@@ -17,6 +93,7 @@ export function MenuTranslate({onToast}:{onToast:(m:string)=>void}){
  const [backupNote,setBackupNote]=useState('')
  const [zoom,setZoom]=useState<Item|null>(null)
  const [remaining,setRemaining]=useState<number|null>(null)
+ const [aspect,setAspect]=useState(1.33)
  const stageRef=useRef<HTMLDivElement>(null)
 
  function pick(f:File|null){
@@ -52,19 +129,22 @@ export function MenuTranslate({onToast}:{onToast:(m:string)=>void}){
    setItems(itemsList)
    if(dishes.length>0&&dishes.every((i:Item)=>i.box.every(v=>v===0)))setView('compare')
    if(typeof data?.remaining==='number')setRemaining(data.remaining as number)
+   const modelTag=data.model?`（${data.model.split('/').pop()}）`:''
    if(data?.isBackup){
-    const modelTag=data.model?`（${data.model.split('/').pop()}）`:''
     setBackupNote(`已自動切換 Workers AI 備援模型${modelTag}完成翻譯，請核對原圖。`)
     setMsg(`已使用 Workers AI 備援翻出 ${dishes.length} 項。點中文看日文大字，請核對原圖。`)
    }else{
     setBackupNote('')
-    setMsg(`已翻出 ${dishes.length} 項。點中文看日文大字，黃色處請核對原圖。`)
+    setMsg(`已翻出 ${dishes.length} 項${modelTag}。點中文看日文大字，黃色處請核對原圖。`)
    }
   }catch(e){
    setBackupNote('')
    setMsg(e instanceof Error?e.message:'翻譯失敗，請稍後再試。')
   }finally{setBusy(false)}
  }
+ const shown=useMemo(()=>items.filter(i=>i.kind!=='price'&&i.zh),[items])
+ const resolvedBoxes=useMemo(()=>resolveOverlayBoxes(shown),[shown])
+
  async function saveImage(){
   const img=stageRef.current?.querySelector('img')
   if(!img)return
@@ -73,23 +153,27 @@ export function MenuTranslate({onToast}:{onToast:(m:string)=>void}){
   const ctx=c.getContext('2d')!
   ctx.drawImage(img,0,0)
   if(view==='overlay'){
-   for(const it of items){
-    if(it.kind==='price'||!it.zh)continue
-    const [top,left,bottom,right]=it.box
-    const x=left/1000*c.width,y=top/1000*c.height,w=Math.max(1,(right-left)/1000*c.width),h=Math.max(1,(bottom-top)/1000*c.height)
-    ctx.fillStyle=it.uncertain?'#fff3b0':'#fffdf4'
+   const imgAspect=c.height/Math.max(1,c.width)
+   shown.forEach((it,idx)=>{
+    const [top,left,bottom,right]=resolvedBoxes[idx]||it.box
+    const x=left/1000*c.width,y=top/1000*c.height
+    const w=Math.max(1,(right-left)/1000*c.width),h=Math.max(1,(bottom-top)/1000*c.height)
+    const boxW=(right-left)/10,boxH=((bottom-top)/10)*imgAspect
+    const {fontSizeCqw}=fitOverlayText(it.zh,boxW,boxH,it.vertical)
+    const px=Math.max(11,Math.min(h*0.8,fontSizeCqw/100*c.width))
+    ctx.fillStyle=it.uncertain?'rgba(255,243,176,0.94)':'rgba(255,253,244,0.94)'
     ctx.fillRect(x,y,w,h)
     ctx.fillStyle='#1c3857'
-    ctx.font=`600 ${Math.max(14,h*.72)}px sans-serif`
+    ctx.font=`650 ${px}px sans-serif`
     ctx.textBaseline='middle'
-    ctx.fillText(it.zh,x+4,y+h/2,w-8)
-   }
+    ctx.fillText(it.zh,x+3,y+h/2,Math.max(4,w-6))
+   })
   }
   const a=document.createElement('a')
   a.href=c.toDataURL('image/png');a.download='tabi-menu-translated.png';a.click()
   onToast('已存圖')
  }
- const shown=items.filter(i=>i.kind!=='price'&&i.zh)
+
  return <div>
   <p className="meta">拍下日文菜單，翻成中文疊在原圖上，價格保留原樣。照片只在你按下翻譯後送到 Google 辨識，不會存進手帳。{remaining!==null&&`今天還可翻 ${remaining} 張。`}</p>
   <div className="inline" style={{flexWrap:'wrap',margin:'10px 0'}}>
@@ -106,15 +190,25 @@ export function MenuTranslate({onToast}:{onToast:(m:string)=>void}){
      <button key={v} type="button" role="tab" aria-selected={view===v} className={view===v?'selected':''} onClick={()=>setView(v)}>{label}</button>)}
    </div>
    {view!=='compare'
-    ?<div ref={stageRef} style={{position:'relative',lineHeight:0}}>
+    ?<div ref={stageRef} style={{position:'relative',lineHeight:0,containerType:'inline-size',overflow:'hidden',borderRadius:12}}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={url} alt="菜單照片" style={{width:'100%',borderRadius:12}}/>
+      <img src={url} alt="菜單照片" style={{width:'100%',display:'block',borderRadius:12}} onLoad={e=>{
+       const im=e.currentTarget
+       if(im.naturalWidth>0&&im.naturalHeight>0)setAspect(im.naturalHeight/im.naturalWidth)
+      }}/>
       {view==='overlay'&&shown.map((it,i)=>{
-       const [top,left,bottom,right]=it.box
+       const [top,left,bottom,right]=resolvedBoxes[i]||it.box
+       const boxW=(right-left)/10
+       const boxH=((bottom-top)/10)*aspect
+       const {isVert,fontSizeCqw}=fitOverlayText(it.zh,boxW,boxH,it.vertical)
        return <button key={i} type="button" onClick={()=>setZoom(it)} aria-label={`${it.zh}（${it.jp}）`}
-        style={{position:'absolute',top:`${top/10}%`,left:`${left/10}%`,width:`${Math.max(4,(right-left)/10)}%`,height:`${Math.max(2.2,(bottom-top)/10)}%`,
-         background:it.uncertain?'rgba(255,243,176,.94)':'rgba(255,253,244,.94)',color:'#1c3857',border:'none',borderRadius:4,
-         fontSize:'clamp(10px,2.6vw,17px)',fontWeight:650,lineHeight:1.15,padding:'1px 3px',overflow:'hidden',cursor:'pointer',textAlign:'center'}}>
+        style={{position:'absolute',top:`${top/10}%`,left:`${left/10}%`,width:`${boxW}%`,height:`${(bottom-top)/10}%`,
+         display:'flex',alignItems:'center',justifyContent:'center',
+         writingMode:isVert?'vertical-rl':'horizontal-tb',
+         background:it.uncertain?'rgba(255,243,176,.93)':'rgba(255,253,244,.92)',color:'#1c3857',
+         border:'1px solid rgba(28,56,87,.14)',borderRadius:4,boxShadow:'0 1px 3px rgba(0,0,0,.16)',
+         fontSize:`${fontSizeCqw.toFixed(2)}cqw`,fontWeight:650,lineHeight:1.12,padding:'1px 2px',
+         overflow:'hidden',wordBreak:'break-word',cursor:'pointer',textAlign:'center'}}>
         {it.zh}</button>
       })}
      </div>

@@ -12,7 +12,7 @@ const PRIMARY_TIMEOUT_MS=15_000
 const REQUEST_TIMEOUT_MS=25_000
 const DAILY_LIMIT=30
 const MAX_BYTES=6*1024*1024
-const PROMPT='逐欄翻譯這張日文菜單的菜名、套餐標題與價格（忽略注意事項與規則說明）。只回傳單行精簡 JSON 陣列（勿縮排、勿換行），每項格式 {"kind":"dish","jp":"日文","zh":"繁體中文","box":[上,左,下,右],"vertical":false,"uncertain":false}。框以整張照片為準，座標正規化到 0 至 1000。分類或套餐標題用 course，價格另列 price 並保留金額，直排設 vertical 為 true，看不清設 uncertain 為 true，勿猜。'
+const PROMPT='逐欄翻譯這張日文菜單的菜名、套餐標題與價格（忽略注意事項、手機狀態列與介面按鈕）。只回傳單行精簡 JSON 陣列（勿縮排、勿換行），每項格式 {"kind":"dish","jp":"日文","zh":"繁體中文","box":[上,左,下,右],"vertical":false,"uncertain":false}。box 以整張輸入圖片（含狀態列或黑邊）為 0 至 1000 正規化座標 [ymin,xmin,ymax,xmax]，緊貼該行日文實際文字範圍且相鄰項目不可重疊。先精確辨識日文再譯成自然台灣繁體中文（勿截斷或亂碼；例：肉ねぎ汁=肉蔥湯、荒磯わかめ=荒磯海帶芽、もり=冷烏龍麵、ざる=竹簍冷麵、かけ=湯烏龍麵、たぬき=狸貓烏龍麵、きつね=豆皮烏龍麵）。分類或套餐標題用 course，價格另列 price 並保留金額，直排設 vertical 為 true，看不清設 uncertain 為 true，勿猜。'
 const reply=(data:unknown,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store'}})
 
 type Item={kind:string,jp:string,zh:string,box:[number,number,number,number],vertical:boolean,uncertain:boolean}
@@ -22,13 +22,18 @@ function cleanItems(raw:unknown):Item[]{
  for(const r of raw.slice(0,200)){
   if(!r||typeof r!=='object')continue
   const o=r as Record<string,unknown>
-  const jp=typeof o.jp==='string'?o.jp.slice(0,120):''
-  const zh=typeof o.zh==='string'?o.zh.slice(0,120):''
+  const jp=typeof o.jp==='string'?o.jp.trim().slice(0,120):''
+  const zh=typeof o.zh==='string'?o.zh.trim().slice(0,120):''
   if(!jp&&!zh)continue
   const kind=['dish','course','price'].includes(String(o.kind))?String(o.kind):'dish'
-  const b=Array.isArray(o.box)?o.box.map(v=>Math.min(1000,Math.max(0,Number(v)||0))):[0,0,0,0]
-  while(b.length<4)b.push(0)
-  out.push({kind,jp,zh,box:[b[0],b[1],b[2],b[3]],vertical:Boolean(o.vertical),uncertain:Boolean(o.uncertain)})
+  const rawNums=Array.isArray(o.box)?o.box.map(v=>Number(v)||0):[0,0,0,0]
+  while(rawNums.length<4)rawNums.push(0)
+  const maxVal=Math.max(...rawNums.slice(0,4))
+  const scale=maxVal>0&&maxVal<=1?1000:1
+  const b=rawNums.slice(0,4).map(v=>Math.min(1000,Math.max(0,Math.round(v*scale))))
+  const top=Math.min(b[0],b[2]),bottom=Math.max(b[0],b[2])
+  const left=Math.min(b[1],b[3]),right=Math.max(b[1],b[3])
+  out.push({kind,jp,zh,box:[top,left,bottom,right],vertical:Boolean(o.vertical),uncertain:Boolean(o.uncertain)})
  }
  return out
 }
