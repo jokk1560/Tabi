@@ -84,7 +84,10 @@ export async function reportSentryError(
     const message = (
       errObj?.message ||
       (input.err !== undefined ? String(input.err) : input.detail || `HTTP ${input.status} response`)
-    ).slice(0, 1000);
+    )
+      .replace(/([?&](?:token|code|key|secret|password)=)[^&\s"']+/gi, "$1[redacted]")
+      .replace(/Bearer\s+[A-Za-z0-9._-]+/g, "Bearer [redacted]")
+      .slice(0, 1000);
     const frames = parseStackFrames(errObj?.stack);
 
     const envelopeHeader = JSON.stringify({
