@@ -6,7 +6,7 @@ import ts from 'typescript'
 const sql=new DatabaseSync(':memory:')
 sql.exec(`create table journal(id integer,content text); insert into journal values(1,'{"users":["a","b","c"]}')`)
 sql.exec(readFileSync('drizzle/0001_translate_usage.sql','utf8'))
-const DB={prepare(q){const s=sql.prepare(q);let args=[];return {bind(...a){args=a;return this},first(){return s.get(...args)},all(){return {results:s.all(...args)}},run(){return {meta:s.run(...args)}}}}}
+const DB={prepare(q){let args=[];return {bind(...a){args=a;return this},first(){return sql.prepare(q).get(...args)},all(){return {results:sql.prepare(q).all(...args)}},run(){return {meta:sql.prepare(q).run(...args)}}}},async batch(stmts){const res=[];for(const s of stmts)res.push(await s.run());return res}}
 let env={DB,GEMINI_API_KEY:'test-key-not-real'}
 let fetchCalls=[]
 globalThis.fetch=async(url,opts)=>{
@@ -31,15 +31,28 @@ globalThis.fetch=async(url,opts)=>{
 const route={}
 const delays=[]
 const testDelay=(resolve,ms)=>{delays.push(ms);resolve()}
-new Function('exports','require','setTimeout',ts.transpile(readFileSync('app/api/translate/route.ts','utf8').replace('PRIMARY_TIMEOUT_MS=15_000','PRIMARY_TIMEOUT_MS=50'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}))(route,()=>({env}),testDelay)
+function loadTs(path,req){
+ const mod={}
+ new Function('exports','require','setTimeout',ts.transpile(readFileSync(path,'utf8').replace('PRIMARY_TIMEOUT_MS=15_000','PRIMARY_TIMEOUT_MS=50'),{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}))(mod,req,testDelay)
+ return mod
+}
+const cfStub={env}
+const seatAuth=loadTs('lib/seat-auth.ts',()=>cfStub)
+const aiFallback=loadTs('lib/ai-fallback.ts',()=>cfStub)
+Object.assign(route,loadTs('app/api/translate/route.ts',(id)=>{
+ if(id==='cloudflare:workers')return cfStub
+ if(id==='@/lib/seat-auth')return seatAuth
+ if(id==='@/lib/ai-fallback')return aiFallback
+ throw new Error(`Unexpected import: ${id}`)
+}))
 const img=new Uint8Array([0xff,0xd8,0xff,0xe0,1,2,3])
 function call(user,{path='',type='image/jpeg',body=img}={}){
  const headers={'content-type':type}
  if(user)headers['oai-authenticated-user-id']=user
  return route.POST(new Request('https://test.local/api/translate'+path,{method:'POST',headers,body}))
 }
-// 未登入 / 公開連結 / 非席位 → 403，且不呼叫 Gemini
-assert.equal((await call(null)).status,403)
+// 未登入 → 401；公開連結 / 非席位 → 403，且不呼叫 Gemini
+assert.equal((await call(null)).status,401)
 assert.equal((await call('a',{path:'?share=token'})).status,403)
 assert.equal((await call('stranger')).status,403)
 assert.equal(fetchCalls.length,0)
@@ -131,24 +144,54 @@ assert.equal(badReqKey.models.length,1)
 assert.match(badReqKey.data.error,/400: INVALID_ARGUMENT: API key not valid\./)
 assert.equal(sql.prepare('select count from translate_usage where seat=2').get().count,2)
 // Workers AI 備援：Gemini 400/403/429/503/逾時/無金鑰 → 自動切換並標示 isBackup
-let aiCalls=0
-env.AI={async run(){
- aiCalls++
- return {response:JSON.stringify([{kind:'dish',jp:'味噌ラーメン',zh:'味噌拉麵',box:[100,100,200,400],vertical:false,uncertain:false}])}
+let aiCalls=[]
+env.AI={async run(model,input){
+ aiCalls.push({model,input})
+ return {choices:[{message:{content:JSON.stringify([{kind:'dish',jp:'味噌ラーメン',zh:'味噌拉麵',box:[100,100,200,400],vertical:false,uncertain:false}])}}]}
 }}
 for(const st of [400,403,429,503]){
  const r=await replay(st===403?[403]:[st,st],undefined,JSON.stringify({error:{status:'ERR',message:`fail-${st}`}}))
  assert.equal(r.status,200)
  assert.equal(r.data.isBackup,true)
  assert.equal(r.data.provider,'workers_ai')
+ assert.equal(r.data.model,'@cf/google/gemma-4-26b-a4b-it')
  assert.match(r.data.geminiError,new RegExp(`^${st}:`))
 }
+assert.equal(aiCalls[0].input.chat_template_kwargs.enable_thinking,false)
+// Gemini 400 FAILED_PRECONDITION (地區限制) 只試 1 次即快速切換 Workers AI（含截斷 JSON 回復）
+env.AI={async run(model){
+ aiCalls.push({model})
+ if(model==='@cf/google/gemma-4-26b-a4b-it'){
+  return {choices:[{message:{content:'[{"kind":"dish","jp":"まぐろ","zh":"鮪魚","box":[270,165,295,395],"vertical":false,"uncertain":false},{"kind":"dish","jp":"いか"'}}]}
+ }
+ return {choices:[{message:{content:'[]'}}]}
+}}
+const geoBlocked=await replay([400],undefined,JSON.stringify({error:{status:'FAILED_PRECONDITION',message:'User location is not supported for the API use.'}}))
+assert.equal(geoBlocked.status,200)
+assert.equal(geoBlocked.models.length,1)
+assert.equal(geoBlocked.data.isBackup,true)
+assert.equal(geoBlocked.data.items.length,1)
+assert.equal(geoBlocked.data.items[0].zh,'鮪魚')
+// Gemma 4 失敗時自動切換 Qwen 3.8
+env.AI={async run(model){
+ if(model==='@cf/google/gemma-4-26b-a4b-it')throw new Error('upstream busy')
+ return {choices:[{message:{content:'[{"kind":"dish","jp":"玉子","zh":"玉子燒","box":[298,165,323,395],"vertical":false,"uncertain":false}]'}}]}
+}}
+const qwenBackup=await replay([400],undefined,JSON.stringify({error:{status:'FAILED_PRECONDITION',message:'User location is not supported'}}))
+assert.equal(qwenBackup.status,200)
+assert.equal(qwenBackup.data.model,'@cf/qwen/qwen3.8-27b')
 delete env.GEMINI_API_KEY
 const noKeyAi=await call('c')
 assert.equal(noKeyAi.status,200)
 assert.equal((await noKeyAi.json()).isBackup,true)
+// x-force-gemini-fail 對一般席位無效，僅對 AI 測試席位有效
 env.GEMINI_API_KEY='test-key-not-real'
-assert.equal(aiCalls,5)
+env.AI_TEST_TOKEN='secret-test-token'
+globalThis.fetch=realFetch
+const normalForce=await route.POST(new Request('https://test.local/api/translate',{method:'POST',headers:{'content-type':'image/jpeg','oai-authenticated-user-id':'c','x-force-gemini-fail':'1'},body:img}))
+assert.equal((await normalForce.json()).provider,'gemini')
+const testSeatForce=await route.POST(new Request('https://test.local/api/translate',{method:'POST',headers:{'content-type':'image/jpeg','authorization':'Bearer secret-test-token','x-force-gemini-fail':'1'},body:img}))
+assert.equal((await testSeatForce.json()).isBackup,true)
 delete env.AI
 // 主模型逾時（15 秒，測試縮為 50ms）→ 自動改用備援 lite 並成功
 {

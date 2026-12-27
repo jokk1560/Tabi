@@ -28,7 +28,7 @@ export function MenuTranslate({onToast}:{onToast:(m:string)=>void}){
  async function translate(){
   if(!file||busy)return
   if(!window.confirm('要將這張照片送到 Google 翻譯嗎？服務忙碌時，手帳會自動重試或改用備援模型。翻譯成功只算一張。'))return
-  setBusy(true);setBackupNote('');setMsg('正在翻譯，Google 忙碌時會自動重試或切換備援。送出後最多等 25 秒。')
+  setBusy(true);setBackupNote('');setMsg('正在翻譯，Google 忙碌時會自動重試或切換備援，約需 10～40 秒。')
   try{
    // 一律縮到長邊 1280px JPEG 再送：手機截圖/PNG 原圖太大會讓上傳與辨識變慢甚至逾時。
    const img=await createImageBitmap(file)
@@ -44,7 +44,7 @@ export function MenuTranslate({onToast}:{onToast:(m:string)=>void}){
    }finally{img.close()}
    const body=await new Promise<Blob>((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('照片處理失敗')),'image/jpeg',.8))
    const r=await fetch('/api/translate',{method:'POST',headers:{'Content-Type':body.type||'image/jpeg'},body})
-   const data=await r.json().catch(()=>null) as {items?:Item[],remaining?:number,error?:string,isBackup?:boolean}|null
+   const data=await r.json().catch(()=>null) as {items?:Item[],remaining?:number,error?:string,isBackup?:boolean,model?:string}|null
    if(!r.ok)throw new Error(data?.error||`翻譯暫時失敗（HTTP ${r.status}），請稍後再試。`)
    if(!Array.isArray(data?.items)||!data.items.length)throw new Error('未收到可用譯文，請重新整理後再試。')
    const itemsList=data.items
@@ -53,7 +53,8 @@ export function MenuTranslate({onToast}:{onToast:(m:string)=>void}){
    if(dishes.length>0&&dishes.every((i:Item)=>i.box.every(v=>v===0)))setView('compare')
    if(typeof data?.remaining==='number')setRemaining(data.remaining as number)
    if(data?.isBackup){
-    setBackupNote('已自動切換 Workers AI 備援模型完成翻譯，請核對原圖。')
+    const modelTag=data.model?`（${data.model.split('/').pop()}）`:''
+    setBackupNote(`已自動切換 Workers AI 備援模型${modelTag}完成翻譯，請核對原圖。`)
     setMsg(`已使用 Workers AI 備援翻出 ${dishes.length} 項。點中文看日文大字，請核對原圖。`)
    }else{
     setBackupNote('')
