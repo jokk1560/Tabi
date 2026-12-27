@@ -4,14 +4,14 @@ import type * as L from 'leaflet'
 import {Copy,MapPinned,Navigation,ChevronDown,ChevronUp,Expand,MapPinPlus,Search,LocateFixed,MapPin,Check} from 'lucide-react'
 import {timeLabel} from './schedule'
 import type {Row} from './model'
-import {sites,region,locate,locateFrom,route,mapUrl,mealTitles,readCoords,distanceKm,parseGoogleMapsLink,type Point} from './geo'
+import {sites,region,locate,locateFrom,route,mapUrl,mealTitles,readCoords,distanceKm,parseGoogleMapsLink,dayMapMarks,type Point,type DayMark} from './geo'
 
-type Mark={xy:Point,title:string,food?:boolean}
-export function Atlas({points,center,active=-1,choose,drop,big=false}:{points:Mark[],center:Point,active?:number,choose?:(i:number)=>void,drop?:(xy:Point)=>void,big?:boolean}){
+type Mark={xy:Point,title:string,food?:boolean,label?:string,stop?:number,from?:boolean}
+export function Atlas({points,center,active=-1,choose,drop,big=false,legs=[]}:{points:Mark[],center:Point,active?:number,choose?:(i:number)=>void,drop?:(xy:Point)=>void,big?:boolean,legs?:Point[][]}){
  const div=useRef<HTMLDivElement>(null),map=useRef<L.Map|null>(null),reset=useRef<()=>void>(()=>{})
  const props=useRef({choose,drop});props.current={choose,drop}
  const [failed,fail]=useState(false),[attempt,retry]=useState(0)
- const key=JSON.stringify([points,center,big,attempt])
+ const key=JSON.stringify([points,center,big,attempt,legs])
  useEffect(()=>{
   let stopped=false,resize:ResizeObserver|undefined
   fail(false)
@@ -26,11 +26,12 @@ export function Atlas({points,center,active=-1,choose,drop,big=false}:{points:Ma
     tile.on('loading',()=>{loaded=0}).on('tileload',()=>{loaded++;if(!stopped)fail(false)}).on('load',()=>{if(!stopped&&!loaded)fail(true)})
     tile.addTo(a)
     if(props.current.drop)a.on('click',e=>props.current.drop?.([+e.latlng.lat.toFixed(6),+e.latlng.lng.toFixed(6)]))
+    legs.forEach(leg=>L.polyline(leg,{color:'#193f65',weight:3,dashArray:'6 7',opacity:.75}).addTo(a))
     const groups=new Map<string,number[]>()
     points.forEach((p,i)=>{const key=p.xy.join();groups.set(key,[...(groups.get(key)||[]),i])})
     points.forEach((p,i)=>{
      const group=groups.get(p.xy.join())!,shift=(group.indexOf(i)-(group.length-1)/2)*27
-     const icon=L.divIcon({className:'tabipin '+(p.food?'foodpin ':'')+'pin'+i,html:'<span><b>'+(i+1)+'</b></span>',iconSize:[30,40],iconAnchor:[15-shift,40],tooltipAnchor:[shift,-37]})
+     const icon=L.divIcon({className:'tabipin '+(p.food?'foodpin ':'')+(p.from?'frompin ':'')+'pin'+i+((p.stop??i)===active?' pinActive':''),html:'<span><b>'+(p.label??(i+1))+'</b></span>',iconSize:[30,40],iconAnchor:[15-shift,40],tooltipAnchor:[shift,-37]})
      const marker=L.marker(p.xy,{icon,title:p.title,keyboard:true,alt:p.title}).addTo(a)
      const node=document.createElement('span');node.textContent=p.title
      marker.bindTooltip(node,{direction:'top',opacity:1})
@@ -46,29 +47,29 @@ export function Atlas({points,center,active=-1,choose,drop,big=false}:{points:Ma
   }).catch(()=>{if(!stopped)fail(true)})
   return ()=>{stopped=true;resize?.disconnect();map.current?.remove();map.current=null}
  },[key])
- useEffect(()=>{if(active>=0&&map.current&&points[active])map.current.panInside(points[active].xy,{padding:[54,50]})},[active])
+ useEffect(()=>{const p=active>=0?points.find(p=>(p.stop??points.indexOf(p))===active):undefined;if(p&&map.current)map.current.panInside(p.xy,{padding:[54,50]})},[active])
  return <div className={'atlas '+(big?'bigMap ':'')+(drop?'picking ':'')+'active'+active}>
  <div className="canvasMap" ref={div} aria-label={drop?'在地圖上點選位置':'每日行程地圖'}/>
  <a className="gsi" href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noreferrer">地圖來源：国土地理院</a>
  <button type="button" className="homeMap" title="顯示全部地點" aria-label="顯示全部地點" onClick={()=>reset.current()}><LocateFixed/></button>
  {failed&&<div className="maperror">底圖暫時無法載入 <button type="button" onClick={()=>retry(n=>n+1)}>重試</button></div>}
- {active>=0&&<style>{'.atlas.active'+active+' .pin'+active+' span{background:#b83d24;box-shadow:0 0 0 5px #ffbd71aa}'}</style>}
+ {active>=0&&<style>{'.atlas .pinActive span{background:#b83d24;box-shadow:0 0 0 5px #ffbd71aa}'}</style>}
  </div>
 }
 export function DayMap({stops,unplaced,unplacedMeals=0,day,label,open,editPlace,expand,big=false,readOnly=false}:{stops:Row[],unplaced:number,unplacedMeals?:number,day:number,label:string,open:(x:Row)=>void,editPlace:()=>void,expand:()=>void,big?:boolean,readOnly?:boolean}){
  const [fold,set]=useState(false),[pick,select]=useState('')
  const [copied,copy]=useState('')
  const index=stops.findIndex(x=>x.id===pick),x=stops[index]
- const points=stops.map(x=>({xy:locate(x)!,title:x.place&&!x.place.startsWith('http')?x.place:x.title,food:x.kind==='meal'||x.cat==='餐飲'}))
+ const {marks:points,legs}=dayMapMarks(stops)
  const routeLink=route(stops)
  return <section className={'mapCard '+(!big?'panel':'')}>
- <div className="heading"><h3><MapPinned/>當日地圖 <small>{points.length} 個地點{unplaced>0?` · ${unplaced} 筆待補`:''}</small></h3>
+ <div className="heading"><h3><MapPinned/>當日地圖 <small>{stops.length} 個行程地點{unplaced>0?` · ${unplaced} 筆待補`:''}</small></h3>
  {!big&&<div className="inline"><button className="bare" title="放大地圖" aria-label="放大地圖" onClick={expand}><Expand/></button><button className="bare" aria-expanded={!fold} aria-label={fold?'展開地圖':'收合地圖'} onClick={()=>set(!fold)}>{fold?<ChevronDown/>:<ChevronUp/>}</button></div>}</div>
- {!fold&&<><Atlas points={points} active={index} center={region(day,label)} big={big} choose={i=>select(stops[i].id)}/>
+ {!fold&&<><Atlas points={points} legs={legs} active={index} center={region(day,label)} big={big} choose={i=>select(stops[points[i].stop].id)}/>
  {unplaced>0&&<div className="unplacedBar"><span>尚有 <b>{unplaced}</b> 筆未定位{unplacedMeals>0?`（含 ${unplacedMeals} 筆餐點）`:''}</span>{!readOnly&&<button type="button" className="ink" onClick={editPlace}>一鍵補定位</button>}</div>}
- {stops.length>0?<><div className="pinList">{stops.map((p,i)=><button className={p.id===pick?'pinchip current':'pinchip'} key={p.id} onClick={()=>select(p.id)}><span className={points[i].food?'foodnum':'pinNum'}>{i+1}</span>{p.kind==='meal'?mealTitles[p.slot!]+' · ':''}{p.title}</button>)}</div>
+ {stops.length>0?<><div className="pinList">{stops.map((p,i)=><button className={p.id===pick?'pinchip current':'pinchip'} key={p.id} onClick={()=>select(p.id)}><span className={p.kind==='meal'||p.cat==='餐飲'?'foodnum':'pinNum'}>{i+1}</span>{p.kind==='meal'?mealTitles[p.slot!]+' · ':''}{p.title}</button>)}</div>
  {x&&<div className="chosenPin"><button onClick={()=>open(x)}><b>{timeLabel(x)} {x.title}</b><small>{x.place&&!x.place.startsWith('http')?x.place:'查看詳情'}</small></button><a className="ink" href={mapUrl(x,true)} target="_blank" rel="noreferrer"><Navigation/>導航</a></div>}
- {x&&<button type="button" className="copycoord ink" onClick={async()=>{try{await navigator.clipboard.writeText(points[index].xy.join(', '));copy(x.id);setTimeout(()=>copy(''),2200)}catch{copy('error')}}}>{copied===x.id?<Check/>:<Copy/>}{copied===x.id?'已複製座標':copied==='error'?'長按選取':'複製座標'} <span>{points[index].xy.join(', ')}</span></button>}</>:<small className="nopins">這天還沒有定位，補上行程或餐廳位置就能顯示大頭針。</small>}
+ {x&&<button type="button" className="copycoord ink" onClick={async()=>{try{await navigator.clipboard.writeText((locate(x)||locateFrom(x))!.join(', '));copy(x.id);setTimeout(()=>copy(''),2200)}catch{copy('error')}}}>{copied===x.id?<Check/>:<Copy/>}{copied===x.id?'已複製座標':copied==='error'?'長按選取':'複製座標'} <span>{(locate(x)||locateFrom(x))!.join(', ')}</span></button>}</>:<small className="nopins">這天還沒有定位，補上行程或餐廳位置就能顯示大頭針。</small>}
  <div className="heading mapfoot">{!readOnly?<button className="ink" onClick={editPlace}><MapPinPlus/>標記地點{unplaced>0&&<small>（{unplaced} 筆待補）</small>}</button>:<span className="muted"><MapPinPlus/>唯讀瀏覽地圖</span>}
  {routeLink&&stops.length<=5&&<a className="ink" href={routeLink} target="_blank" rel="noreferrer"><Navigation/>規劃路線</a>}
  {stops.length>5&&<small>回每日行程點「當日導航」查看分段路線</small>}</div>

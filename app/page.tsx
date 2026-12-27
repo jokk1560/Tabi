@@ -149,7 +149,7 @@ const [toolsPanel,setToolsPanel]=useState<ToolPanel>('pack')
 const [ledgerMode,setLedgerMode]=useState<'group'|'personal'>('group')
 const [quickTarget,setQuickTarget]=useState<'shared'|'personal'>('shared')
 const [personalRev,setPersonalRev]=useState(0)
-const stops=schedule.filter(x=>!!locate(x))
+const stops=schedule.filter(x=>!!locate(x)||!!locateFrom(x))
 const unplacedMeals=schedule.filter(x=>(x.kind==='meal'||x.cat==='餐飲')&&!locate(x)).length
 const collisions=overlappingRows(live,day)
 const [origin,setOrigin]=useState<Row>()

@@ -86,3 +86,17 @@ export function transportTitle(x:Pick<Row,'fromPlace'|'place'>):string{
  const a=x.fromPlace?.trim(),b=x.place?.trim()
  return a&&b&&!a.startsWith('http')&&!b.startsWith('http')?a+' → '+b:''
 }
+export type DayMark={xy:Point,title:string,food?:boolean,label:string,stop:number,from?:boolean}
+// Day-map marks: transport rows contribute origin (label N起) + destination (N),
+// linked by a dashed leg. stop indexes back into the stops array.
+export function dayMapMarks(stops:Row[]){
+ const marks:DayMark[]=[],legs:Point[][]=[]
+ stops.forEach((x,i)=>{
+  const food=x.kind==='meal'||x.cat==='餐飲'
+  const from=x.cat==='交通'?locateFrom(x):undefined,to=locate(x)
+  if(from)marks.push({xy:from,title:(x.fromPlace&&!x.fromPlace.startsWith('http')?x.fromPlace:x.title)+'（起點）',label:(i+1)+'起',stop:i,from:true})
+  if(to)marks.push({xy:to,title:x.place&&!x.place.startsWith('http')?x.place:x.title,food,label:String(i+1),stop:i})
+  if(from&&to)legs.push([from,to])
+ })
+ return {marks,legs}
+}

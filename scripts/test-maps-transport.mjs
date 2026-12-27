@@ -73,3 +73,19 @@ const legacy=san.publicItinerary([model.row('event','t2','回到東京',6,{cat:'
 assert.equal(legacy[0].place,'東京駅');assert.equal(legacy[0].fromPlace,undefined)
 
 console.log('PASS: maps link parsing, short-link SSRF allowlist, transport dual place save/compat/clear, directions URL, public fromPlace masking')
+
+// v30.5.1: day map shows transport origin + destination with leg, index mapping
+const dayStops=[
+ model.row('event','a1','淺草寺',1,{cat:'景點',place:'淺草寺',lat:35.71472,lng:139.79675}),
+ model.row('event','a2','新宿駅 → 河口湖駅',1,{cat:'交通',fromPlace:'新宿駅',fromLat:35.69056,fromLng:139.69944,place:'河口湖駅',lat:35.49833,lng:139.76861}),
+ model.row('event','a3','只有起點的巴士',1,{cat:'交通',fromPlace:'東京駅',fromLat:35.68124,fromLng:139.76712}),
+]
+const {marks,legs}=geo.dayMapMarks(dayStops)
+assert.equal(marks.length,4)
+assert.deepEqual(marks.map(m=>[m.label,m.stop,!!m.from]),[['1',0,false],['2起',1,true],['2',1,false],['3起',2,true]])
+assert.equal(legs.length,1);assert.deepEqual(legs[0],[[35.69056,139.69944],[35.49833,139.76861]])
+assert(marks[1].title.includes('起點'))
+// public view must not leak origin coords
+const pubDay=JSON.stringify(san.publicItinerary(dayStops))
+assert(!pubDay.includes('35.69056')&&!pub.includes('139.69944')&&!pub.includes('35.49833'),'public leaked coords')
+console.log('test-maps-transport PASS')

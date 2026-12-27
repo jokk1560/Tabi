@@ -206,6 +206,7 @@ h2{font-size:1.4rem}.daypanel{padding:18px var(--p) 9px}.panel{border-radius:15p
 .atlas .tabipin span{display:grid;place-items:center;border:2px solid white;border-radius:50% 50% 50% 0;width:31px;height:31px;transform:rotate(-45deg);box-shadow:-1px 2px 6px #16334a55;color:white;background:#193f65;font:700 14px system-ui}
 .atlas .tabipin span b{transform:rotate(45deg)}
 .atlas .foodpin span,.foodnum{background:#c6462e}
+.atlas .frompin span{background:#2e7d6b;font-size:11px}
 .homeMap,.gsi,.maperror{position:absolute;z-index:1000;background:white;color:var(--ink)}
 .homeMap{right:10px;top:84px;display:grid;place-items:center;box-shadow:0 1px 5px #13365840;border-radius:9px;width:34px;height:34px}
 .gsi{bottom:0;right:0;padding:1px 5px;font-size:.76rem;background:#fffffff0}
