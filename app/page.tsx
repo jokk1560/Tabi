@@ -32,7 +32,7 @@ import {RailMemo} from './RailMemo'
 import {Metro} from './Metro'
 import {DayMap,PlaceInput} from './Atlas'
 import {mealTitles,mealStates,ordered,locate,slot,mapUrl} from './geo'
-import {Coffee,Sun,Moon,Navigation,CloudRain,CalendarDays,MessagesSquare,Wallet,ClipboardCheck,Settings2,Plus,CloudCheck,RefreshCw,CalendarRange,UsersRound,Plane,MapPin,Utensils,Hotel,ShoppingBag,Camera,Bookmark,TrainFront,MessageCircle,Heart,Pencil,Trash2,Check,X,Lightbulb,ChevronRight,ChevronLeft,ReceiptText,Landmark,Coins,Download,History,Share2,RotateCcw,CheckCircle2,NotebookPen,Map as MapIcon,Clock3,Link2,CloudOff,Ellipsis,Info,WalletCards,UserRound,MoveUp,MoveDown,ShieldCheck,Copy} from "lucide-react"
+import {Coffee,Sun,Moon,Navigation,CloudRain,CalendarDays,MessagesSquare,Wallet,ClipboardCheck,Settings2,Plus,CloudCheck,RefreshCw,CalendarRange,UsersRound,Plane,MapPin,Utensils,Hotel,ShoppingBag,Camera,Bookmark,TrainFront,MessageCircle,Heart,Pencil,Trash2,Check,X,Lightbulb,ChevronRight,ChevronLeft,ReceiptText,Landmark,Coins,Download,History,Share2,RotateCcw,CheckCircle2,NotebookPen,Map as MapIcon,Clock3,Link2,CloudOff,Ellipsis,Info,WalletCards,UserRound,MoveUp,MoveDown,ShieldCheck,Copy,Calculator} from "lucide-react"
 import {fixed,type Row,type Book,seed,places as defaults,days,cats,states,ids,row,ledger,convert,shares,validParts} from './model'
 
 const tabs=['每日行程','提案討論','旅行分帳','行前待辦']
@@ -658,7 +658,7 @@ const [newVersion,setNewVersion]=useState('')
  return <>
 <header><div className="wrap top">
 <button className="brand" onClick={()=>change(0)}><img src="/favicon.svg" alt=""/>旅伴手帳<small style={{fontSize:'11px',fontWeight:500,opacity:.65,marginLeft:'6px'}}>v{APP_VERSION}</small></button>
-{!blockedView&&<nav>{tabs.map((t,i)=>{const Icon=navIcons[i];return <button key={t} className={tab===i?'active':''} onClick={()=>change(i)}><Icon/>{t}</button>})}{owner&&<button className="quickNav" disabled={busy} onClick={()=>billFor()} aria-label="快速記帳"><Plus/>記帳</button>}</nav>}
+{!blockedView&&<nav>{tabs.map((t,i)=>{const Icon=navIcons[i];return <button key={t} className={tab===i?'active':''} onClick={()=>change(i)}><Icon/>{t}</button>})}{!isShareMode&&me>=0&&<button className={modal==='tools'&&toolsPanel==='personal'?'active':''} onClick={()=>{setToolsPanel('personal');show('tools')}} aria-label="個人記帳"><Calculator/>私帳</button>}{owner&&<button className="quickNav" disabled={busy} onClick={()=>billFor()} aria-label="快速記帳"><Plus/>記帳</button>}</nav>}
 <div className="topend">{owner&&<button className="sosTop" onClick={()=>show('emergency')}><ShieldCheck/>急用卡</button>}<button className="sync" title="重新同步" disabled={busy} onClick={()=>{S('連線中');pull()}}>{pending?<CloudOff/>:sync==='已同步'?<CloudCheck/>:<RefreshCw/>}{pending?'待同步 '+waiting.length:sync}</button>
 {!blockedView&&<><button className="people" aria-label="旅伴與設定" onClick={setting}>{ids.map(i=><span className={i===me?"mine":""} key={i}>{ava(i)}</span>)}</button><button className="bare" aria-label="設定與匯出" onClick={setting}><Settings2/></button></>}</div>
 </div></header>
