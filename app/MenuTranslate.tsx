@@ -43,10 +43,11 @@ export function MenuTranslate({onToast}:{onToast:(m:string)=>void}){
    }finally{img.close()}
    const body=await new Promise<Blob>((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('照片處理失敗')),'image/jpeg',.8))
    const r=await fetch('/api/translate',{method:'POST',headers:{'Content-Type':body.type||'image/jpeg'},body})
-   const data=await r.json().catch(()=>null) as {items?:Item[],remaining?:number,error?:string}|null
+   const data=await r.json().catch(()=>null) as {items?:Item[],remaining?:number,error?:string,isBackup?:boolean}|null
    if(!r.ok)throw new Error(data?.error||`翻譯暫時失敗（HTTP ${r.status}），請稍後再試。`)
    if(!Array.isArray(data?.items)||!data.items.length)throw new Error('未收到可用譯文，請重新整理後再試。')
    setItems(data?.items||[])
+   if(data?.isBackup)setMsg('已使用備援模型（Workers AI）完成翻譯，請核對內容。')
    if(typeof data?.remaining==='number')setRemaining(data.remaining as number)
    setMsg(`已翻出 ${(data?.items||[]).filter((i:Item)=>i.kind!=='price').length} 項。點中文看日文大字，黃色處請核對原圖。`)
   }catch(e){
