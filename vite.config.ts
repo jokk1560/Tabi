@@ -46,6 +46,7 @@ export default defineConfig(async () => {
           name: "tabi",
           main: "./worker/index.ts",
           d1_databases: [{binding:"DB",database_name:process.env.TABI_D1_NAME||"tabi",database_id:process.env.TABI_D1_ID||"00000000-0000-4000-8000-000000000000"}],
+          ai: { binding: "AI" },
           compatibility_flags: ["nodejs_compat"],
           // GEMINI_API_KEY、TABI_ROSTER_SHA256、ACCESS_* 在 Cloudflare 後台或 wrangler secret 設定，部署時保留。
           keep_vars: true,
