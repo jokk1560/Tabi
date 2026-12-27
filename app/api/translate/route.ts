@@ -60,7 +60,7 @@ async function requestMenu(key:string,type:string,base64:string,signal:AbortSign
   const errJson=await resp.json().catch(()=>null) as {error?:{message?:string,status?:string}} | null
   const errMsg=[errJson?.error?.status,errJson?.error?.message].filter(Boolean).join(': ')||`HTTP ${resp.status}`
   console.error(`[translate] Gemini ${model} error (${resp.status}):`,errMsg)
-  if(backup||isKeyError(resp.status,errMsg)){
+  if(backup||isKeyError(resp.status,errMsg)||(resp.status===400&&/location is not supported|FAILED_PRECONDITION/i.test(errMsg))){
    return {ok:false,status:resp.status,data:null,model,errorMessage:errMsg}
   }
   if(resp.status===429||resp.status===503){
@@ -76,24 +76,52 @@ async function requestMenu(key:string,type:string,base64:string,signal:AbortSign
  throw new Error('No translation response')
 }
 
-async function runWorkersAiMenu(type:string,base64:string,bytes:Uint8Array):Promise<Item[]>{
+const WORKERS_AI_MODELS=[
+ '@cf/google/gemma-4-26b-a4b-it',
+ '@cf/mistralai/mistral-small-3.1-24b-instruct',
+ '@cf/meta/llama-4-scout-17b-16e-instruct',
+ '@cf/meta/llama-3.2-11b-vision-instruct',
+]
+
+async function runWorkersAiMenu(type:string,base64:string,bytes:Uint8Array):Promise<{items:Item[],model:string}>{
  const ai=(env as {AI?:{run:(m:string,i:Record<string,unknown>)=>Promise<unknown>}}).AI
  if(!ai)throw new Error('Workers AI binding not configured')
- const res=await ai.run('@cf/meta/llama-3.2-11b-vision-instruct',{
-  messages:[{role:'user',content:[{type:'text',text:PROMPT},{type:'image_url',image_url:{url:`data:${type};base64,${base64}`}}]}],
-  max_tokens:1500
- }).catch(()=>ai.run('@cf/meta/llama-3.2-11b-vision-instruct',{
-  prompt:PROMPT,
-  image:Array.from(bytes),
-  max_tokens:1500
- })) as {response?:string,choices?:Array<{message?:{content?:string}}>}
- const raw=res?.response||res?.choices?.[0]?.message?.content||''
- let parsed:unknown=null
- try{parsed=JSON.parse(raw)}catch{
-  const m=raw.match(/\[[\s\S]*\]/)
-  if(m)try{parsed=JSON.parse(m[0])}catch{}
+ const errors:string[]=[]
+ for(const model of WORKERS_AI_MODELS){
+  try{
+   const runChat=()=>ai.run(model,{
+    messages:[{role:'user',content:[{type:'text',text:PROMPT},{type:'image_url',image_url:{url:`data:${type};base64,${base64}`}}]}],
+    max_tokens:1500
+   })
+   let res:any
+   try{
+    res=await runChat()
+   }catch(e){
+    const msg=e instanceof Error?e.message:String(e)
+    if(/5016|agree/i.test(msg)){
+     await ai.run(model,{prompt:'agree'}).catch(()=>{})
+     res=await runChat()
+    }else if(model.includes('llama-3.2')){
+     res=await ai.run(model,{prompt:PROMPT,image:Array.from(bytes),max_tokens:1500})
+    }else{
+     throw e
+    }
+   }
+   const raw=res?.response||res?.choices?.[0]?.message?.content||''
+   let parsed:unknown=null
+   try{parsed=JSON.parse(raw)}catch{
+    const m=raw.match(/\[[\s\S]*\]/)
+    if(m)try{parsed=JSON.parse(m[0])}catch{}
+   }
+   const items=cleanItems(Array.isArray(parsed)?parsed:(parsed as any)?.items)
+   if(items.length)return {items,model}
+   errors.push(`${model}: empty`)
+  }catch(e){
+   const msg=e instanceof Error?e.message:String(e)
+   errors.push(`${model}: ${msg}`)
+  }
  }
- return cleanItems(Array.isArray(parsed)?parsed:(parsed as any)?.items)
+ throw new Error(errors.join('; '))
 }
 
 async function handle(req:Request){
@@ -142,9 +170,9 @@ async function handle(req:Request){
   // Gemini 400/403/429/503/逾時/未設金鑰 → 自動切換 Workers AI 備援
   let aiErrMsg=''
   try{
-   const backupItems=await runWorkersAiMenu(type,base64,bytes)
-   if(backupItems.length){
-    return reply({items:backupItems,model:'@cf/meta/llama-3.2-11b-vision-instruct',provider:'workers_ai',isBackup:true,geminiError:geminiErr,remaining:DAILY_LIMIT-reserved.count})
+   const backupRes=await runWorkersAiMenu(type,base64,bytes)
+   if(backupRes.items.length){
+    return reply({items:backupRes.items,model:backupRes.model,provider:'workers_ai',isBackup:true,geminiError:geminiErr,remaining:DAILY_LIMIT-reserved.count})
    }
    aiErrMsg='未辨識出菜名'
   }catch(aiErr){
