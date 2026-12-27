@@ -14,6 +14,7 @@ export function MenuTranslate({onToast}:{onToast:(m:string)=>void}){
  const [view,setView]=useState<View>('overlay')
  const [busy,setBusy]=useState(false)
  const [msg,setMsg]=useState('')
+ const [backupNote,setBackupNote]=useState('')
  const [zoom,setZoom]=useState<Item|null>(null)
  const [remaining,setRemaining]=useState<number|null>(null)
  const stageRef=useRef<HTMLDivElement>(null)
@@ -22,12 +23,12 @@ export function MenuTranslate({onToast}:{onToast:(m:string)=>void}){
   if(!f)return
   if(f.type!=='image/jpeg'&&f.type!=='image/png'){setMsg('請選擇 JPEG 或 PNG 照片（iPhone 照片請用螢幕截圖或先轉 JPEG）。');return}
   if(url)URL.revokeObjectURL(url)
-  setFile(f);setUrl(URL.createObjectURL(f));setItems([]);setMsg('');setView('overlay')
+  setFile(f);setUrl(URL.createObjectURL(f));setItems([]);setMsg('');setBackupNote('');setView('overlay')
  }
  async function translate(){
   if(!file||busy)return
-  if(!window.confirm('要將這張照片送到 Google 翻譯嗎？服務忙碌時，手帳會自動重試或改用 Google 備援模型。翻譯成功只算一張。'))return
-  setBusy(true);setMsg('正在翻譯，Google 忙碌時會自動重試。送出後最多等 25 秒。')
+  if(!window.confirm('要將這張照片送到 Google 翻譯嗎？服務忙碌時，手帳會自動重試或改用備援模型。翻譯成功只算一張。'))return
+  setBusy(true);setBackupNote('');setMsg('正在翻譯，Google 忙碌時會自動重試或切換備援。送出後最多等 25 秒。')
   try{
    // 一律縮到長邊 1280px JPEG 再送：手機截圖/PNG 原圖太大會讓上傳與辨識變慢甚至逾時。
    const img=await createImageBitmap(file)
@@ -46,11 +47,20 @@ export function MenuTranslate({onToast}:{onToast:(m:string)=>void}){
    const data=await r.json().catch(()=>null) as {items?:Item[],remaining?:number,error?:string,isBackup?:boolean}|null
    if(!r.ok)throw new Error(data?.error||`翻譯暫時失敗（HTTP ${r.status}），請稍後再試。`)
    if(!Array.isArray(data?.items)||!data.items.length)throw new Error('未收到可用譯文，請重新整理後再試。')
-   setItems(data?.items||[])
-   if(data?.isBackup)setMsg('已使用備援模型（Workers AI）完成翻譯，請核對內容。')
+   const itemsList=data.items
+   const dishes=itemsList.filter((i:Item)=>i.kind!=='price')
+   setItems(itemsList)
+   if(dishes.length>0&&dishes.every((i:Item)=>i.box.every(v=>v===0)))setView('compare')
    if(typeof data?.remaining==='number')setRemaining(data.remaining as number)
-   setMsg(`已翻出 ${(data?.items||[]).filter((i:Item)=>i.kind!=='price').length} 項。點中文看日文大字，黃色處請核對原圖。`)
+   if(data?.isBackup){
+    setBackupNote('已自動切換 Workers AI 備援模型完成翻譯，請核對原圖。')
+    setMsg(`已使用 Workers AI 備援翻出 ${dishes.length} 項。點中文看日文大字，請核對原圖。`)
+   }else{
+    setBackupNote('')
+    setMsg(`已翻出 ${dishes.length} 項。點中文看日文大字，黃色處請核對原圖。`)
+   }
   }catch(e){
+   setBackupNote('')
    setMsg(e instanceof Error?e.message:'翻譯失敗，請稍後再試。')
   }finally{setBusy(false)}
  }
@@ -88,6 +98,7 @@ export function MenuTranslate({onToast}:{onToast:(m:string)=>void}){
    {items.length>0&&<button type="button" className="outline" onClick={saveImage}><Download/>存圖</button>}
   </div>
   {msg&&<p role="status" className="meta">{msg}</p>}
+  {backupNote&&<p role="status" className="meta" style={{background:'#fff8e1',color:'#7a4f01',padding:'6px 10px',borderRadius:8,margin:'6px 0'}}>{backupNote}</p>}
   {url&&<>
    <div className="filters" role="tablist" aria-label="檢視方式" style={{margin:'8px 0'}}>
     {([['overlay','中文疊圖'],['original','原圖'],['compare','中日對照']] as [View,string][]).map(([v,label])=>

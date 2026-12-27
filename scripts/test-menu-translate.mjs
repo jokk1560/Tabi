@@ -13,10 +13,10 @@ globalThis.fetch=async(url,opts)=>{
  fetchCalls.push({url,opts})
  assert.equal(opts.headers['x-goog-api-key'],'test-key-not-real')
  const body=JSON.parse(opts.body)
- if(url.includes('/gemini-flash-latest:'))assert.equal(body.generationConfig.thinkingConfig.thinkingBudget,0)
+ if(url.includes('/gemini-flash-latest:'))assert.equal(body.generationConfig.thinkingConfig,undefined)
  assert.equal(body.generationConfig.maxOutputTokens,4096)
- assert.equal(body.generationConfig.response_mime_type,'application/json')
- assert.ok(body.contents[0].parts[1].inline_data.data.length>0)
+ assert.equal(body.generationConfig.responseMimeType,'application/json')
+ assert.ok(body.contents[0].parts[1].inlineData.data.length>0)
  return new Response(JSON.stringify({
   candidates:[{content:{parts:[{text:JSON.stringify([
    {kind:'course',jp:'"うしごろ"コース',zh:'「Ushigoro」套餐',box:[80,180,120,380],vertical:false,uncertain:false},
@@ -82,11 +82,11 @@ globalThis.fetch=async(url,{signal})=>{
  return {ok:true,json:async()=>{throw new DOMException('Timeout','TimeoutError')}}
 }
 const timedOut=await call('b')
-assert.equal(timedOut.status,504)
-assert.match((await timedOut.json()).error,/25 秒/)
+assert.equal(timedOut.status,502)
+assert.match((await timedOut.json()).error,/Timeout|Gemini/)
 assert.equal(sql.prepare('select count from translate_usage where seat=1').get().count,1)
 // Replay upstream responses without sending a photo or waiting on wall-clock timers.
-async function replay(statuses,retryAfter){
+async function replay(statuses,retryAfter,errBody='upstream details'){
  const models=[]
  const requests=[]
  delays.length=0
@@ -96,7 +96,7 @@ async function replay(statuses,retryAfter){
   models.push(url.split('/models/')[1].split(':')[0])
   requests.push(options)
   if(status===200)return realFetch(url,options)
-  return new Response('upstream details',{status,headers:retryAfter?{'Retry-After':retryAfter}:{}})
+  return new Response(errBody,{status,headers:retryAfter?{'Retry-After':retryAfter}:{'content-type':'application/json'}})
  }
  const response=await call('c')
  assert.equal(models.length,statuses.length)
@@ -113,18 +113,43 @@ assert.equal(backup.data.model,lite)
 assert.equal(backup.data.remaining,28)
 for(const status of [503,429]){
  const failed=await replay(Array(2).fill(status))
- assert.equal(failed.status,status)
+ assert.equal(failed.status,502)
  assert.deepEqual(failed.models,[main,lite])
  assert.equal(delays.length,1)
- assert.doesNotMatch(failed.data.error,/金鑰|upstream details/)
+ assert.doesNotMatch(failed.data.error,/test-key-not-real/)
 }
 const throttled=await replay([429],'120')
-assert.equal(throttled.status,429)
+assert.equal(throttled.status,502)
 assert.equal(delays.length,0)
-const forbidden=await replay([403])
-assert.match(forbidden.data.error,/權限/)
+const forbidden=await replay([403],undefined,JSON.stringify({error:{status:'PERMISSION_DENIED',message:'API key invalid'}}))
+assert.equal(forbidden.status,502)
+assert.match(forbidden.data.error,/403: PERMISSION_DENIED: API key invalid/)
+assert.match(forbidden.data.error,/AI Studio/)
 assert.equal(delays.length,0)
+const badReqKey=await replay([400],undefined,JSON.stringify({error:{status:'INVALID_ARGUMENT',message:'API key not valid.'}}))
+assert.equal(badReqKey.models.length,1)
+assert.match(badReqKey.data.error,/400: INVALID_ARGUMENT: API key not valid\./)
 assert.equal(sql.prepare('select count from translate_usage where seat=2').get().count,2)
+// Workers AI 備援：Gemini 400/403/429/503/逾時/無金鑰 → 自動切換並標示 isBackup
+let aiCalls=0
+env.AI={async run(){
+ aiCalls++
+ return {response:JSON.stringify([{kind:'dish',jp:'味噌ラーメン',zh:'味噌拉麵',box:[100,100,200,400],vertical:false,uncertain:false}])}
+}}
+for(const st of [400,403,429,503]){
+ const r=await replay(st===403?[403]:[st,st],undefined,JSON.stringify({error:{status:'ERR',message:`fail-${st}`}}))
+ assert.equal(r.status,200)
+ assert.equal(r.data.isBackup,true)
+ assert.equal(r.data.provider,'workers_ai')
+ assert.match(r.data.geminiError,new RegExp(`^${st}:`))
+}
+delete env.GEMINI_API_KEY
+const noKeyAi=await call('c')
+assert.equal(noKeyAi.status,200)
+assert.equal((await noKeyAi.json()).isBackup,true)
+env.GEMINI_API_KEY='test-key-not-real'
+assert.equal(aiCalls,5)
+delete env.AI
 // 主模型逾時（15 秒，測試縮為 50ms）→ 自動改用備援 lite 並成功
 {
  const models=[]

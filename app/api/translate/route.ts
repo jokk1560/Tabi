@@ -31,15 +31,17 @@ function cleanItems(raw:unknown):Item[]{
  return out
 }
 
-// 主模型與備援共用 25 秒總期限；主模型另有 15 秒上限，逾時或 429/503 改用備援。
+// 主模型與備援共用 25 秒總期限；主模型另有 15 秒上限，逾時、400、429、503 改用備援。
 type MenuResult={ok:boolean,status:number,data:any,model:string,errorMessage?:string}
+function isKeyError(status:number,msg:string){
+ return status===401||status===403||/api[_ ]?key/i.test(msg)
+}
 async function requestMenu(key:string,type:string,base64:string,signal:AbortSignal):Promise<MenuResult>{
  const deadline=Date.now()+REQUEST_TIMEOUT_MS
- const contents=[{parts:[{text:PROMPT},{inline_data:{mime_type:type,data:base64}}]}]
+ const contents=[{parts:[{text:PROMPT},{inlineData:{mimeType:type,data:base64}}]}]
  for(const model of [MODEL,BACKUP_MODEL]){
   const backup=model===BACKUP_MODEL
-  const generationConfig={response_mime_type:'application/json',maxOutputTokens:4096,temperature:0,
-   ...(model==='gemini-flash-latest'?{thinkingConfig:{thinkingBudget:0}}:{})}
+  const generationConfig={responseMimeType:'application/json',maxOutputTokens:4096,temperature:0}
   const body=JSON.stringify({contents,generationConfig})
   signal.throwIfAborted()
   const attempt=backup?signal:AbortSignal.any([signal,AbortSignal.timeout(Math.max(1,Math.min(PRIMARY_TIMEOUT_MS,deadline-Date.now())))])
@@ -55,41 +57,42 @@ async function requestMenu(key:string,type:string,base64:string,signal:AbortSign
    throw error
   }
   const errJson=await resp.json().catch(()=>null) as {error?:{message?:string,status?:string}} | null
-  const errMsg=errJson?.error?.message||errJson?.error?.status||`HTTP ${resp.status}`
+  const errMsg=[errJson?.error?.status,errJson?.error?.message].filter(Boolean).join(': ')||`HTTP ${resp.status}`
   console.error(`[translate] Gemini ${model} error (${resp.status}):`,errMsg)
-  if((resp.status!==429&&resp.status!==503)||backup){
+  if(backup||isKeyError(resp.status,errMsg)){
    return {ok:false,status:resp.status,data:null,model,errorMessage:errMsg}
   }
-  const retryAfter=resp.headers.get('Retry-After')?.trim()
-  const retryAt=retryAfter&&/^\d+$/.test(retryAfter)
-   ? Date.now()+Number(retryAfter)*1000 : Date.parse(retryAfter||'')
-  const backoff=1000+Math.random()*250
-  const delay=Math.max(backoff,Number.isFinite(retryAt)?retryAt-Date.now():0)
-  if(Date.now()+delay>=deadline)return {ok:false,status:resp.status,data:null,model,errorMessage:errMsg}
-  await new Promise(resolve=>setTimeout(resolve,delay))
+  if(resp.status===429||resp.status===503){
+   const retryAfter=resp.headers.get('Retry-After')?.trim()
+   const retryAt=retryAfter&&/^\d+$/.test(retryAfter)
+    ? Date.now()+Number(retryAfter)*1000 : Date.parse(retryAfter||'')
+   const backoff=1000+Math.random()*250
+   const delay=Math.max(backoff,Number.isFinite(retryAt)?retryAt-Date.now():0)
+   if(Date.now()+delay>=deadline)return {ok:false,status:resp.status,data:null,model,errorMessage:errMsg}
+   await new Promise(resolve=>setTimeout(resolve,delay))
+  }
  }
  throw new Error('No translation response')
 }
 
-async function runWorkersAiMenu(bytes:Uint8Array):Promise<Item[]>{
+async function runWorkersAiMenu(type:string,base64:string,bytes:Uint8Array):Promise<Item[]>{
  const ai=(env as {AI?:{run:(m:string,i:Record<string,unknown>)=>Promise<unknown>}}).AI
  if(!ai)throw new Error('Workers AI binding not configured')
  const res=await ai.run('@cf/meta/llama-3.2-11b-vision-instruct',{
+  messages:[{role:'user',content:[{type:'text',text:PROMPT},{type:'image_url',image_url:{url:`data:${type};base64,${base64}`}}]}],
+  max_tokens:1500
+ }).catch(()=>ai.run('@cf/meta/llama-3.2-11b-vision-instruct',{
   prompt:PROMPT,
   image:Array.from(bytes),
   max_tokens:1500
- }) as {response?:string}
- const raw=res?.response||''
- const m=raw.match(/\[[\s\S]*\]/)
- const parsed=m?JSON.parse(m[0]):[]
- return cleanItems(parsed)
-}
-
-function providerError(status:number){
- if(status===503)return reply({error:'Google 翻譯服務目前忙碌（503）。照片還在畫面上，請稍後再按翻譯。'},503)
- if(status===429)return reply({error:'Google 目前限制翻譯用量（429），請稍後再試。'},429)
- if(status===401||status===403)return reply({error:`Google 未授權這次翻譯（${status}），請網站管理者確認金鑰權限。`},502)
- return reply({error:`Google 未能處理這次翻譯（${status}），請稍後再試。`},502)
+ })) as {response?:string,choices?:Array<{message?:{content?:string}}>}
+ const raw=res?.response||res?.choices?.[0]?.message?.content||''
+ let parsed:unknown=null
+ try{parsed=JSON.parse(raw)}catch{
+  const m=raw.match(/\[[\s\S]*\]/)
+  if(m)try{parsed=JSON.parse(m[0])}catch{}
+ }
+ return cleanItems(Array.isArray(parsed)?parsed:(parsed as any)?.items)
 }
 
 async function handle(req:Request){
@@ -104,7 +107,8 @@ async function handle(req:Request){
  const seat=row?JSON.parse(row.content).users.indexOf(user):-1
  if(seat<0||seat>2)return reply({error:'僅限三位已認領席位的旅伴使用照片翻譯。'},403)
  const key=(env as {GEMINI_API_KEY?:string}).GEMINI_API_KEY||process.env.GEMINI_API_KEY||''
- if(!key)return reply({error:'尚未設定 Gemini 金鑰，照片沒有送到 Google。'},503)
+ const hasAi=Boolean((env as {AI?:unknown}).AI)
+ if(!key&&!hasAi)return reply({error:'尚未設定 Gemini 金鑰，照片沒有送到 Google。'},503)
  const img=await req.arrayBuffer()
  if(!img.byteLength)return reply({error:'沒有收到照片。'},400)
  if(img.byteLength>MAX_BYTES)return reply({error:'照片太大，請改選 6MB 以下的 JPEG 或 PNG。'},413)
@@ -122,29 +126,36 @@ async function handle(req:Request){
  base64=btoa(base64)
  const signal=AbortSignal.timeout(REQUEST_TIMEOUT_MS)
  let data,usedModel,geminiErr=''
- try{
-  const result=await requestMenu(key,type,base64,signal)
-  if(result.ok){
-   usedModel=result.model
-   data=result.data
-  }else{
-   geminiErr=`${result.status}: ${result.errorMessage||'unknown'}`
+ if(key){
+  try{
+   const result=await requestMenu(key,type,base64,signal)
+   if(result.ok){
+    usedModel=result.model
+    data=result.data
+   }else{
+    geminiErr=`${result.status}: ${result.errorMessage||'unknown'}`
+   }
+  }catch(error){
+   geminiErr=error instanceof Error?error.message:'Gemini 請求失敗'
   }
- }catch(error){
-  geminiErr=error instanceof Error?error.message:'Gemini 請求失敗'
+ }else{
+  geminiErr='尚未設定 GEMINI_API_KEY'
  }
  if(!data){
-  // Gemini 400/403/429/503/逾時 → 自動切換 Workers AI 備援
+  // Gemini 400/403/429/503/逾時/未設金鑰 → 自動切換 Workers AI 備援
+  let aiErrMsg=''
   try{
-   const backupItems=await runWorkersAiMenu(bytes)
+   const backupItems=await runWorkersAiMenu(type,base64,bytes)
    if(backupItems.length){
     return reply({items:backupItems,model:'@cf/meta/llama-3.2-11b-vision-instruct',provider:'workers_ai',isBackup:true,geminiError:geminiErr,remaining:DAILY_LIMIT-reserved.count})
    }
+   aiErrMsg='未辨識出菜名'
   }catch(aiErr){
+   aiErrMsg=aiErr instanceof Error?aiErr.message:'Workers AI 失敗'
    console.error('[translate] Workers AI fallback failed:',aiErr)
   }
   await refund()
-  return reply({error:`翻譯失敗（Gemini: ${geminiErr||'無回應'}，備援模型亦未辨識出菜名）。若是金鑰失效，請至 AI Studio 重建並在 Cloudflare 後台更新 GEMINI_API_KEY。`},502)
+  return reply({error:`翻譯失敗（Gemini: ${geminiErr||'無回應'}；Workers AI: ${aiErrMsg}）。若為金鑰失效，請至 Google AI Studio 建新鑰並在 Cloudflare 後台替換 GEMINI_API_KEY secret。`},502)
  }
  const text=data?.candidates?.[0]?.content?.parts?.map((p:any)=>p?.text||'').join('')||''
  let parsed:unknown=null
