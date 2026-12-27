@@ -29,44 +29,66 @@ export async function ensurePersonalTables(db: D1Database): Promise<void> {
   ])
 }
 
+export const AI_TEST_SEAT = 99
+
+function extractBearerOrTabiToken(req: Request): string {
+  const auth = req.headers.get('authorization') || ''
+  const bearer = auth.toLowerCase().startsWith('bearer ') ? auth.slice(7).trim() : ''
+  return bearer || (req.headers.get('x-tabi-token') || '').trim()
+}
+
+async function isValidAiTestToken(req: Request): Promise<boolean> {
+  const expected = ((env as { AI_TEST_TOKEN?: string }).AI_TEST_TOKEN || '').trim()
+  if (!expected) return false
+  const provided = extractBearerOrTabiToken(req)
+  if (!provided) return false
+  const [a, b] = await Promise.all([sha256Hex(provided), sha256Hex(expected)])
+  return a === b
+}
+
 export function jsonReply(data: unknown, status = 200): Response {
   return Response.json(data, { status, headers: { 'Cache-Control': 'private, no-store' } })
 }
 
-export async function requireSeat(req: Request): Promise<{ ok: true; seat: number; db: D1Database } | { ok: false; response: Response }> {
+export async function requireSeat(req: Request): Promise<{ ok: true; seat: number; db: D1Database; isTestSeat: boolean } | { ok: false; response: Response }> {
   if (new URL(req.url).searchParams.has('share')) {
-    return { ok: false, response: jsonReply({ error: '公開唯讀連結不可存取個人記帳。' }, 403) }
+    return { ok: false, response: jsonReply({ error: '公開唯讀連結不可存取個人功能。' }, 403) }
   }
   if (req.headers.get('sec-fetch-site') === 'cross-site') {
     return { ok: false, response: jsonReply({ error: '禁止跨站請求。' }, 403) }
+  }
+  const db = env.DB
+  if (await isValidAiTestToken(req)) {
+    await ensurePersonalTables(db)
+    return { ok: true, seat: AI_TEST_SEAT, db, isTestSeat: true }
   }
   const user = req.headers.get('oai-authenticated-user-id')
   if (!user) {
     return { ok: false, response: jsonReply({ error: '請先登入旅伴帳號。' }, 401) }
   }
-  const db = env.DB
   const row = await db.prepare('SELECT content FROM journal WHERE id=1').first<{ content: string }>()
   const seat = row ? JSON.parse(row.content).users.indexOf(user) : -1
   if (seat < 0 || seat > 2) {
-    return { ok: false, response: jsonReply({ error: '僅限三位已認領席位的旅伴使用個人記帳。' }, 403) }
+    return { ok: false, response: jsonReply({ error: '僅限三位已認領席位的旅伴使用。' }, 403) }
   }
   await ensurePersonalTables(db)
-  return { ok: true, seat, db }
+  return { ok: true, seat, db, isTestSeat: false }
 }
 
-export async function requireImportToken(req: Request): Promise<{ ok: true; seat: number; db: D1Database } | { ok: false; response: Response }> {
-  const auth = req.headers.get('authorization') || ''
-  const bearer = auth.toLowerCase().startsWith('bearer ') ? auth.slice(7).trim() : ''
-  const token = bearer || (req.headers.get('x-tabi-token') || '').trim()
+export async function requireImportToken(req: Request): Promise<{ ok: true; seat: number; db: D1Database; isTestSeat: boolean } | { ok: false; response: Response }> {
+  const token = extractBearerOrTabiToken(req)
   if (!token) {
     return { ok: false, response: jsonReply({ error: '缺少個人匯入 Token。' }, 401) }
   }
   const db = env.DB
   await ensurePersonalTables(db)
+  if (await isValidAiTestToken(req)) {
+    return { ok: true, seat: AI_TEST_SEAT, db, isTestSeat: true }
+  }
   const hash = await sha256Hex(token)
   const row = await db.prepare('SELECT seat FROM personal_settings WHERE import_token_hash=?').bind(hash).first<{ seat: number }>()
   if (!row || row.seat < 0 || row.seat > 2) {
     return { ok: false, response: jsonReply({ error: '個人匯入 Token 無效或已撤銷。' }, 401) }
   }
-  return { ok: true, seat: row.seat, db }
+  return { ok: true, seat: row.seat, db, isTestSeat: false }
 }

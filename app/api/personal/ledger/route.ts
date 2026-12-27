@@ -6,7 +6,12 @@ export const dynamic = 'force-dynamic'
 export async function GET(req: Request) {
   const auth = await requireSeat(req)
   if (!auth.ok) return auth.response
-  const { seat, db } = auth
+  const { seat, db, isTestSeat } = auth
+
+  if (isTestSeat) {
+    const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString()
+    await db.prepare('DELETE FROM personal_ledger WHERE seat=? AND created_at<?').bind(seat, cutoff).run()
+  }
 
   const defaultCurrency = await resolveDefaultCurrency(db, seat)
   const settings = await db
@@ -52,6 +57,19 @@ export async function POST(req: Request) {
   if (!body) return jsonReply({ error: '無效的 JSON 內容。' }, 400)
 
   const now = new Date().toISOString()
+
+  if (body.action === 'clear_test_data') {
+    if (!auth.isTestSeat) {
+      return jsonReply({ error: '僅限 AI 測試席位清除測試資料。' }, 403)
+    }
+    await db.batch([
+      db.prepare('DELETE FROM personal_ledger WHERE seat=?').bind(seat),
+      db.prepare('DELETE FROM personal_settings WHERE seat=?').bind(seat),
+      db.prepare('DELETE FROM ai_usage_log WHERE seat=?').bind(seat),
+      db.prepare('DELETE FROM translate_usage WHERE seat=?').bind(seat),
+    ])
+    return jsonReply({ ok: true, clearedSeat: seat })
+  }
 
   if (body.action === 'rotate_token') {
     const rawBytes = new Uint8Array(24)

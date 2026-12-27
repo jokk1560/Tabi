@@ -1,4 +1,5 @@
 import {env} from 'cloudflare:workers'
+import {requireSeat} from '@/lib/seat-auth'
 export const dynamic='force-dynamic'
 
 // 菜單照片翻譯：只有三位已認領席位的旅伴可呼叫，公開唯讀連結不可呼叫。
@@ -97,15 +98,11 @@ async function runWorkersAiMenu(type:string,base64:string,bytes:Uint8Array):Prom
 
 async function handle(req:Request){
  if(req.method!=='POST')return reply({error:'僅支援 POST'},405)
- const user=req.headers.get('oai-authenticated-user-id')
- if(!user||new URL(req.url).searchParams.has('share'))return reply({error:'公開唯讀連結不可使用照片翻譯，請以旅伴帳號登入。'},403)
- if(req.headers.get('sec-fetch-site')==='cross-site')return reply({},403)
+ const auth=await requireSeat(req)
+ if(!auth.ok)return auth.response
+ const {seat,db}=auth
  const type=(req.headers.get('content-type')||'').split(';')[0].trim()
  if(type!=='image/jpeg'&&type!=='image/png')return reply({error:'請選擇 JPEG 或 PNG 照片。'},415)
- const db=env.DB
- const row=await db.prepare('SELECT content FROM journal WHERE id=1').first<{content:string}>()
- const seat=row?JSON.parse(row.content).users.indexOf(user):-1
- if(seat<0||seat>2)return reply({error:'僅限三位已認領席位的旅伴使用照片翻譯。'},403)
  const key=(env as {GEMINI_API_KEY?:string}).GEMINI_API_KEY||process.env.GEMINI_API_KEY||''
  const hasAi=Boolean((env as {AI?:unknown}).AI)
  if(!key&&!hasAi)return reply({error:'尚未設定 Gemini 金鑰，照片沒有送到 Google。'},503)
