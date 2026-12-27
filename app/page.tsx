@@ -24,6 +24,7 @@ import {Leg,Handle} from './PlanTools'
 import {Ride} from './Ride'
 import {FujiCard} from './FujiCard'
 import {TravelTools,type ToolPanel} from './TravelTools'
+import {PersonalLedger} from './PersonalLedger'
 import {Feedback} from "./Feedback"
 import {Fragment,useState,useEffect,useRef, type FormEvent} from "react"
 import {timeLabel,timeError,overlappingRows} from './schedule'
@@ -35,7 +36,7 @@ import {mealTitles,mealStates,ordered,locate,slot,mapUrl} from './geo'
 import {Coffee,Sun,Moon,Navigation,CloudRain,CalendarDays,MessagesSquare,Wallet,ClipboardCheck,Settings2,Plus,CloudCheck,RefreshCw,CalendarRange,UsersRound,Plane,MapPin,Utensils,Hotel,ShoppingBag,Camera,Bookmark,TrainFront,MessageCircle,Heart,Pencil,Trash2,Check,X,Lightbulb,ChevronRight,ChevronLeft,ReceiptText,Landmark,Coins,Download,History,Share2,RotateCcw,CheckCircle2,NotebookPen,Map as MapIcon,Clock3,Link2,CloudOff,Ellipsis,Info,WalletCards,UserRound,MoveUp,MoveDown,ShieldCheck,Copy,Calculator} from "lucide-react"
 import {fixed,type Row,type Book,seed,places as defaults,days,cats,states,ids,row,ledger,convert,shares,validParts} from './model'
 
-const tabs=['每日行程','提案討論','旅行分帳','行前待辦']
+const tabs=['每日行程','提案討論','記帳','行前待辦']
 const navIcons=[CalendarDays,MessagesSquare,Wallet,ClipboardCheck]
 const icons=[TrainFront,MapPin,Utensils,Hotel,ShoppingBag,Camera,Bookmark]
 function StopIcon({x}:{x:Row}){const index=cats.indexOf(x.cat||'');const Icon=x.kind==='meal'?Utensils:index===0&&/航班|飛往|搭機/.test(x.title)?Plane:icons[index]||Bookmark;return <Icon className={'stopIcon cat'+index}/>}
@@ -145,6 +146,7 @@ function saveOrder(automatic=false){
 }
 const nextDaySchedule=day<7?[...kind('event').filter(x=>x.day===day+1).sort(sortTime),...kind('meal').filter(x=>x.day===day+1)].filter(x=>!x.skipped).sort(ordered):[]
 const [toolsPanel,setToolsPanel]=useState<ToolPanel>('pack')
+const [ledgerMode,setLedgerMode]=useState<'group'|'personal'>('group')
 const stops=schedule.filter(x=>!!locate(x))
 const unplacedMeals=schedule.filter(x=>(x.kind==='meal'||x.cat==='餐飲')&&!locate(x)).length
 const collisions=overlappingRows(live,day)
@@ -658,7 +660,7 @@ const [newVersion,setNewVersion]=useState('')
  return <>
 <header><div className="wrap top">
 <button className="brand" onClick={()=>change(0)}><img src="/favicon.svg" alt=""/>旅伴手帳<small style={{fontSize:'11px',fontWeight:500,opacity:.65,marginLeft:'6px'}}>v{APP_VERSION}</small></button>
-{!blockedView&&<nav>{tabs.map((t,i)=>{const Icon=navIcons[i];return <button key={t} className={tab===i?'active':''} onClick={()=>change(i)}><Icon/>{t}</button>})}{!isShareMode&&me>=0&&<button className={modal==='tools'&&toolsPanel==='personal'?'active':''} onClick={()=>{setToolsPanel('personal');show('tools')}} aria-label="個人記帳"><Calculator/>私帳</button>}{owner&&<button className="quickNav" disabled={busy} onClick={()=>billFor()} aria-label="快速記帳"><Plus/>記帳</button>}</nav>}
+{!blockedView&&<nav>{tabs.map((t,i)=>{const Icon=navIcons[i];return <button key={t} className={tab===i?'active':''} onClick={()=>change(i)}><Icon/>{t}</button>})}{owner&&<button className="quickNav" disabled={busy} onClick={()=>billFor()} aria-label="快速記帳"><Plus/>記帳</button>}</nav>}
 <div className="topend">{owner&&<button className="sosTop" onClick={()=>show('emergency')}><ShieldCheck/>急用卡</button>}<button className="sync" title="重新同步" disabled={busy} onClick={()=>{S('連線中');pull()}}>{pending?<CloudOff/>:sync==='已同步'?<CloudCheck/>:<RefreshCw/>}{pending?'待同步 '+waiting.length:sync}</button>
 {!blockedView&&<><button className="people" aria-label="旅伴與設定" onClick={setting}>{ids.map(i=><span className={i===me?"mine":""} key={i}>{ava(i)}</span>)}</button><button className="bare" aria-label="設定與匯出" onClick={setting}><Settings2/></button></>}</div>
 </div></header>
@@ -767,11 +769,16 @@ const [newVersion,setNewVersion]=useState('')
 {featured?<><button className="feature" onClick={()=>see(featured)}><small>{featured.favorite&&!featured.done?"收藏 · 待排日期":<>DAY {featured.day+1}</>}　{featured.cat}提案</small><b>{featured.title}</b><span>{featured.note}</span></button>{ideaActions(featured)}</>:!isReadOnly?<button className="outline" onClick={()=>make('idea')}>提出新想法</button>:<p className="muted sub">目前沒有討論中的提案。</p>}</section>
 <section className="panel block"><div className="heading"><h3><ClipboardCheck/>行前待辦</h3>{!isShareMode&&<button className="ink" onClick={()=>change(3)}>{done} / {tasks.length}<ChevronRight/></button>}</div>{isShareMode?<p className="muted sub">含訂票、住宿確認與證件核對資料，公開唯讀連結已自動隱藏。</p>:<><progress value={done} max={tasks.length||1}/>{tasks.filter(x=>!x.done).slice(0,2).map(x=><button key={x.id} className="miniTask" disabled={isReadOnly} onClick={()=>toggleTask(x)}>{x.title}</button>)}</>}</section>
 </aside></div></>}
-{tab>0&&<div className="heading pagehead"><div><div className="kicker">東京・富士山 <i/> 2027.01.14 – 01.21</div><h2>{tabs[tab]}</h2></div>{quick(tab)}</div>}
+{tab>0&&<div className="heading pagehead"><div><div className="kicker">東京・富士山 <i/> 2027.01.14 – 01.21</div><h2>{tab===2?(ledgerMode==='personal'&&!isShareMode&&me>=0?'私帳紀錄':'團體分帳'):tabs[tab]}</h2></div>{tab===2&&ledgerMode==='personal'&&!isShareMode&&me>=0?null:quick(tab)}</div>}
 {tab===1&&<>
 <div className="filters">{['全部','討論中','已採納',...(isReadOnly?[]:['我投過的'])].map(t=><button key={t} className={filter===t?'selected':''} onClick={()=>F(t)}>{t}</button>)}</div>
 <div className="ideas">{ideas.filter(x=>filter==='全部'||filter==='我投過的'&&votes(x).some(y=>y.member===me)||filter===(x.done?'已採納':'討論中')).map(x=><section key={x.id} className="panel block"><button className="feature" onClick={()=>see(x)}><small>{x.favorite&&!x.done?"收藏 · 待排日期":<>DAY {x.day+1} · {dateOf(x.day)}</>}　{x.cat}　{names[x.member!]||'旅程建議'}</small><b>{x.title}</b><span>{x.note}</span></button>{ideaActions(x)}</section>)}{!isReadOnly&&<button className="addcard" onClick={()=>make('idea')}><Plus/>提出另一個想法</button>}</div></>}
-{tab===2&&(isReadOnly?<section className="panel block"><div className="empty"><ShieldCheck/><b>旅行分帳僅限三位旅伴檢視</b>為保護同行旅伴帳務隱私，公開唯讀瀏覽已自動隱藏公帳與預算資料。</div></section>:<>
+{tab===2&&<>
+{!isShareMode&&me>=0&&<div className="filters" role="tablist" aria-label="記帳模式切換">
+<button type="button" role="tab" aria-selected={ledgerMode==='group'} className={ledgerMode==='group'?'selected':''} onClick={()=>setLedgerMode('group')}>團體分帳</button>
+<button type="button" role="tab" aria-selected={ledgerMode==='personal'} className={ledgerMode==='personal'?'selected':''} onClick={()=>setLedgerMode('personal')}>私帳紀錄</button>
+</div>}
+{ledgerMode==='personal'&&!isShareMode&&me>=0?<PersonalLedger me={me} offline={sync==='離線中'} onToast={toast}/>:(isReadOnly?<section className="panel block"><div className="empty"><ShieldCheck/><b>旅行分帳僅限三位旅伴檢視</b>為保護同行旅伴帳務隱私，公開唯讀瀏覽已自動隱藏公帳與預算資料。</div></section>:<>
 <section className="finances panel"><div className="money"><small>已同步支出合計</small><strong>{cash(total)}</strong><span>每人平均約 {cash(Math.round(total/3))}</span>{pendingTwdCount>0&&<span>另有 {pendingTwdCount} 筆待補台幣（¥{pendingJpyTotal.toLocaleString()}）</span>}{config.amount&&<span>團體預算 {cash(config.amount)} · {pendingTwdCount?'暫餘':'餘'} {cash(config.amount-total)}</span>}</div>
 {ids.map(i=><div className="person" key={i}><b>{ava(i)}{names[i]}</b><span>已付 {cash(paid[i])}</span><span>應攤 {cash(cost[i])}</span><strong className={net[i]<0?'red':''}>{box.length?'待同步核對':net[i]===0?(pendingTwdCount?'待補台幣':'已結清'):(pendingTwdCount?'暫估':'')+(net[i]<0?'應付 ':'應收 ')+cash(Math.abs(net[i]))}</strong></div>)}</section>
 {pendingTwdCount>0&&<div className="alert">尚有 {pendingTwdCount} 筆日圓支出（合計 ¥{pendingJpyTotal.toLocaleString()}）待補台幣／匯率，暫不計入結算。<button className="ink" onClick={()=>V('待補台幣')}>查看待補明細</button></div>}
@@ -784,6 +791,7 @@ const [newVersion,setNewVersion]=useState('')
 {!box.length&&!pendingTwdCount&&pay.map(({a,b,n})=><div key={''+a+b} className="settle"><span>{names[a]} 付給 {names[b]}<b>{cash(n)}</b></span>{!isReadOnly&&<button className="outline" onClick={()=>edit(row('transfer',newId(),'還款',day,{date:today(),member:a,shares:[b],amount:n,cur:'TWD'}))}>記錄</button>}</div>)}
 {box.length?<p>暫存內容同步並核對完畢後再結算。</p>:pendingTwdCount>0?<p>補齊 {pendingTwdCount} 筆台幣金額後再結算。</p>:!pay.length&&<p>目前沒有待結清款項。</p>}<span className="muted sub">實際轉帳後再登記。還款只調整餘額，不計入支出。</span></section>
 <section className="panel block"><h3><Info/>記帳原則</h3><p>只登記已付款的項目。尚未核對的費用不會自動列入。日圓會自動帶入即時匯率換算台幣，也可填刷卡實付台幣覆寫。</p><p>均分餘數優先分給未付款的分攤人，再依旅伴順序分配。私人購物請另記。</p>{!isReadOnly&&<button className="ink" onClick={setting}>設定團體預算</button>}</section></aside></div></>)}
+</>}
 {tab===3&&(isShareMode?<section className="panel block"><div className="empty"><ShieldCheck/><b>行前待辦僅限三位旅伴檢視</b>為保護訂位訂單號、證件、付款資訊與精確住宿門牌，公開唯讀連結已自動隱藏行前待辦清單。</div></section>:<><div className="heading"><span>完成 {done} / {tasks.length} 項</span><div className="filters">{['全部','未完成',...(isReadOnly?[]:['我的']),'已完成'].map(t=><button key={t} className={filter===t?'selected':''} onClick={()=>F(t)}>{t}</button>)}</div></div>
 {!isReadOnly&&<button className="ink centerLink" onClick={()=>show('checks')}><ClipboardCheck/>行前確認中心<ChevronRight/></button>}
 <progress max={tasks.length||1} value={done}/><div className="taskboard">{groups.map(g=><section key={g} className="panel block"><h3>{g}</h3>{tasks.filter(x=>x.cat===g&&(filter==='全部'||filter==='我的'&&x.member===me||filter===(x.done?'已完成':'未完成'))).map(x=><div className="task" key={x.id}><button className={'taskToggle '+(x.done?'finished':'')} role="checkbox" aria-checked={!!x.done} disabled={isReadOnly||busy} onClick={()=>toggleTask(x)}><span>{x.done?<Check/>:null}</span><div>{x.title}<small>{names[x.member!]||'未指派'}{x.note&&' · '+x.note}</small></div></button>{!isReadOnly&&<button className="bare taskEdit" aria-label={'編輯'+x.title} onClick={()=>edit(x)}><Pencil/></button>}</div>)}{!isReadOnly&&<button className="ink" onClick={()=>edit(row('task',newId(),'',0,{cat:g}))}><Plus/>新增待辦</button>}</section>)}</div></>)}

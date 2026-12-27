@@ -99,8 +99,7 @@ async function runWorkersAiMenu(type:string,base64:string,bytes:Uint8Array):Prom
    }catch(e){
     const msg=e instanceof Error?e.message:String(e)
     if(/5016|agree/i.test(msg)){
-     await ai.run(model,{prompt:'agree'}).catch(()=>{})
-     res=await runChat()
+     throw e
     }else if(model.includes('llama-3.2')){
      res=await ai.run(model,{prompt:PROMPT,image:Array.from(bytes),max_tokens:1500})
     }else{
@@ -124,13 +123,39 @@ async function runWorkersAiMenu(type:string,base64:string,bytes:Uint8Array):Prom
  throw new Error(errors.join('; '))
 }
 
-async function handle(req:Request){
+ async function handle(req:Request){
  if(req.method!=='POST')return reply({error:'僅支援 POST'},405)
  const auth=await requireSeat(req)
  if(!auth.ok)return auth.response
  const {seat,db}=auth
  const type=(req.headers.get('content-type')||'').split(';')[0].trim()
  if(type!=='image/jpeg'&&type!=='image/png')return reply({error:'請選擇 JPEG 或 PNG 照片。'},415)
+ const debugModel=auth.isTestSeat?req.headers.get('x-debug-model'):null
+ if(debugModel){
+  const img=await req.arrayBuffer()
+  const bytes=new Uint8Array(img)
+  let base64=''
+  for(let i=0;i<bytes.length;i+=0x8000)base64+=String.fromCharCode(...bytes.subarray(i,i+0x8000))
+  base64=btoa(base64)
+  const colo=(req as any).cf?.colo||'unknown'
+  const t0=Date.now()
+  if(debugModel==='gemini'){
+   const key=(env as {GEMINI_API_KEY?:string}).GEMINI_API_KEY||''
+   const r=await requestMenu(key,type,base64,AbortSignal.timeout(REQUEST_TIMEOUT_MS)).catch(e=>({ok:false,error:String(e)}))
+   return reply({colo,ms:Date.now()-t0,r})
+  }
+  const ai=(env as {AI?:{run:(m:string,i:Record<string,unknown>)=>Promise<unknown>}}).AI!
+  const promptHeader=req.headers.get('x-debug-compact')?'逐欄翻譯這張日文菜單為繁體中文，只回傳單行精簡 JSON 陣列（勿縮排、勿換行、勿輸出解釋），每項格式 {"kind":"dish","jp":"日文","zh":"繁中","box":[上,左,下,右],"vertical":false,"uncertain":false}，座標 0-1000。':PROMPT
+  const input:Record<string,unknown>={
+   messages:[{role:'user',content:[{type:'text',text:promptHeader},{type:'image_url',image_url:{url:`data:${type};base64,${base64}`}}]}],
+   max_tokens:4096,
+   temperature:0,
+   ...(req.headers.get('x-debug-nothink')?{chat_template_kwargs:{enable_thinking:false}}:{}),
+   ...(req.headers.get('x-debug-reasoning')?{reasoning_effort:req.headers.get('x-debug-reasoning')}:{})
+  }
+  const res=await ai.run(debugModel,input).catch(e=>({error:String(e)}))
+  return reply({colo,ms:Date.now()-t0,model:debugModel,res})
+ }
  const key=(env as {GEMINI_API_KEY?:string}).GEMINI_API_KEY||process.env.GEMINI_API_KEY||''
  const hasAi=Boolean((env as {AI?:unknown}).AI)
  if(!key&&!hasAi)return reply({error:'尚未設定 Gemini 金鑰，照片沒有送到 Google。'},503)
