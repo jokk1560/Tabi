@@ -33,6 +33,11 @@ export function locate(x:Row):Point|undefined{
 }
 export function mapUrl(x:Row,dir=false){
  const ll=locate(x),s=x.place?.trim()
+ const from=locateFrom(x),fromName=x.fromPlace?.trim()
+ if(x.cat==='交通'&&(from||fromName)&&(ll||s)){
+  const params=new URLSearchParams({api:'1',origin:from?.join(',')||fromName!,destination:ll?.join(',')||s!})
+  return 'https://www.google.com/maps/dir/?'+params.toString()
+ }
  if(!ll&&s&&/^https:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps|(?:www\.|maps\.)?google\.com\/maps)\//i.test(s))return s
  return 'https://www.google.com/maps/'+(dir?'dir/?api=1&destination=':'search/?api=1&query=')+encodeURIComponent(ll?.join(',')||s||x.title)
 }
@@ -50,3 +55,34 @@ export function distanceKm(a:Point,b:Point){
 }
 export const ordered=(a:Row,b:Row)=>(a.rank??10000)-(b.rank??10000)||(a.time||'99').localeCompare(b.time||'99')||(a.seq??0)-(b.seq??0)
 export const slot=(rows:Row[],day:number,i:number)=>rows.find(x=>x.day===day&&x.kind==='meal'&&x.slot===i&&!x.removed)
+
+export type MapsLink={xy?:Point,name?:string,short?:boolean}
+const MAPS_HOSTS=new Set(['maps.app.goo.gl','goo.gl','www.google.com','maps.google.com','google.com'])
+export function parseGoogleMapsLink(raw:string):MapsLink|undefined{
+ const m=raw.trim().match(/https?:\/\/[^\s"'<>]+/i)
+ if(!m)return undefined
+ let u:URL
+ try{u=new URL(m[0])}catch{return undefined}
+ if(u.protocol!=='https:'||!MAPS_HOSTS.has(u.hostname))return undefined
+ if(u.hostname==='goo.gl'&&!u.pathname.startsWith('/maps'))return undefined
+ if((u.hostname==='www.google.com'||u.hostname==='google.com')&&!u.pathname.startsWith('/maps'))return undefined
+ if(u.hostname==='maps.app.goo.gl'||u.hostname==='goo.gl')return {short:true}
+ const text=decodeURIComponent(u.pathname+u.search)
+ let xy=readCoords(text)
+ if(!xy){const a=text.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);if(a&&Math.abs(+a[1])<=85&&Math.abs(+a[2])<=180)xy=[+a[1],+a[2]]}
+ let name:string|undefined
+ const place=u.pathname.match(/\/place\/([^/]+)/)
+ if(place){try{name=decodeURIComponent(place[1]).replaceAll('+',' ').trim()}catch{name=place[1].replaceAll('+',' ').trim()}}
+ if(!name){const q=u.searchParams.get('q')||u.searchParams.get('query')||u.searchParams.get('destination');if(q&&!readCoords('q='+q)&&!/^-?\d/.test(q.trim()))name=q.trim()}
+ if(name&&name.length>160)name=name.slice(0,160)
+ return {xy,name}
+}
+export function locateFrom(x:Row):Point|undefined{
+ if(x.fromLat!=null&&x.fromLng!=null)return [x.fromLat,x.fromLng]
+ const str=x.fromPlace?.trim()||''
+ return readCoords(str)??sites.find(p=>[p.name,...p.aliases].some(n=>norm(n)===norm(str)))?.xy
+}
+export function transportTitle(x:Pick<Row,'fromPlace'|'place'>):string{
+ const a=x.fromPlace?.trim(),b=x.place?.trim()
+ return a&&b&&!a.startsWith('http')&&!b.startsWith('http')?a+' → '+b:''
+}

@@ -98,11 +98,16 @@ export function sanitizeRowsForPublic(rows:Row[]):Row[]{
     backup:cleanBackup,
     place:undefined,
     lat:undefined,
-    lng:undefined
+    lng:undefined,
+    fromPlace:undefined,
+    fromLat:undefined,
+    fromLng:undefined
    }
   }
   const cleanPlace=redactSensitiveText(x.place)
   const placeRedacted=cleanPlace!==x.place
+  const cleanFrom=redactSensitiveText(x.fromPlace)
+  const fromRedacted=cleanFrom!==x.fromPlace
   return {
    ...x,
    ...noMoney,
@@ -110,7 +115,9 @@ export function sanitizeRowsForPublic(rows:Row[]):Row[]{
    note:cleanNote,
    backup:cleanBackup,
    place:cleanPlace,
-   ...(placeRedacted?{lat:undefined,lng:undefined}:{})
+   fromPlace:cleanFrom,
+   ...(placeRedacted?{lat:undefined,lng:undefined}:{}),
+   ...(fromRedacted?{fromLat:undefined,fromLng:undefined}:{})
   }
  })
 }
@@ -122,6 +129,6 @@ export function publicItinerary(rows:Row[]):Row[]{
    const accommodation=isAccommodationRow(x)
    return {id:x.id,kind:x.kind,v:x.v,day:x.day,time:x.time,endTime:x.endTime,endsNextDay:x.endsNextDay,
     title:accommodation?'住宿安排':safe(x.title)||'行程',cat:x.cat,state:x.state,slot:x.slot,
-    place:accommodation?undefined:safe(x.place),seq:x.seq,rank:x.rank}
+    place:accommodation?undefined:safe(x.place),fromPlace:accommodation?undefined:safe(x.fromPlace),seq:x.seq,rank:x.rank}
  })
 }

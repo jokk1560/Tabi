@@ -32,7 +32,7 @@ import {Install,LaunchBar,LaunchPrefBanner,useLaunch} from './Launch'
 import {RailMemo} from './RailMemo'
 import {Metro} from './Metro'
 import {DayMap,PlaceInput} from './Atlas'
-import {mealTitles,mealStates,ordered,locate,slot,mapUrl} from './geo'
+import {mealTitles,mealStates,ordered,locate,locateFrom,slot,mapUrl,transportTitle} from './geo'
 import {Coffee,Sun,Moon,Navigation,CloudRain,CalendarDays,MessagesSquare,Wallet,ClipboardCheck,Settings2,Plus,CloudCheck,RefreshCw,CalendarRange,UsersRound,Plane,MapPin,Utensils,Hotel,ShoppingBag,Camera,Bookmark,TrainFront,MessageCircle,Heart,Pencil,Trash2,Check,X,Lightbulb,ChevronRight,ChevronLeft,ReceiptText,Landmark,Coins,Download,History,Share2,RotateCcw,CheckCircle2,NotebookPen,Map as MapIcon,Clock3,Link2,CloudOff,Ellipsis,Info,WalletCards,UserRound,MoveUp,MoveDown,ShieldCheck,Copy,Calculator} from "lucide-react"
 import {fixed,type Row,type Book,seed,places as defaults,days,cats,states,ids,row,ledger,convert,shares,validParts} from './model'
 
@@ -285,6 +285,7 @@ const shownLogs=logs.filter(x=>view==='待補台幣'?x.kind==='expense'&&!x.twd:
 const config=live.find(x=>x.id==='config')||row('config','config','旅程設定')
 const ava=(i:number)=><Av key={i} i={i} name={names[i]||'旅伴 '+'ABC'[i]}/>
 const d=draft,patch=(p:Partial<Row>)=>{dirty.current=true;D(prev=>({...prev,...p}));W('')}
+const patchPlace=(p:Partial<Row>)=>{if(d.cat==='交通'){const next={...d,...p},auto=transportTitle(next);if(auto&&(!d.title.trim()||d.title===transportTitle(d)))p={...p,title:auto}}patch(p)}
 function toast(t:string){message(t);clearTimeout(timer.current);timer.current=setTimeout(()=>message(''),3100)}
 function show(t:string){
  if(!(modal==='quickBill'&&t==='edit'))dirty.current=false
@@ -924,7 +925,7 @@ const [newVersion,setNewVersion]=useState('')
 {!isShareMode&&me>=0&&['event','meal'].includes(chosen.kind)&&<LocalFiles key={me+chosen.id} owner={me+':'+chosen.id}/>}
 {!isReadOnly&&chosen.kind==='idea'&&!chosen.done&&<button className="ink" disabled={locked||chosen.favorite} onClick={()=>save([{...chosen,favorite:true}],true)}><Bookmark/>{chosen.favorite?'已加入景點收藏':'加入景點收藏'}</button>}
 {chosen.backup&&<p className="rain"><CloudRain/>備案　{chosen.backup}</p>}
-{(chosen.place||locate(chosen))&&<div className="chosenPin"><a className="map" target="_blank" rel="noreferrer" href={mapUrl(chosen)}><MapIcon/>{chosen.place?.startsWith('http')?'查看地圖':chosen.place||'已標記地點'}</a>{locate(chosen)&&<a className="ink" target="_blank" rel="noreferrer" href={mapUrl(chosen,true)}><Navigation/>導航</a>}</div>}
+{(chosen.place||chosen.fromPlace||locate(chosen))&&<div className="chosenPin"><a className="map" target="_blank" rel="noreferrer" href={mapUrl(chosen)}><MapIcon/>{chosen.cat==='交通'&&transportTitle(chosen)?transportTitle(chosen):chosen.place?.startsWith('http')?'查看地圖':chosen.place||'已標記地點'}</a>{locate(chosen)&&<a className="ink" target="_blank" rel="noreferrer" href={mapUrl(chosen,true)}><Navigation/>{chosen.cat==='交通'&&(chosen.fromPlace||locateFrom(chosen))?'路線':'導航'}</a>}</div>}
 {['meal','event','idea'].includes(chosen.kind)&&<button className="ink transitFromItem" onClick={()=>tool('metro',chosen)}><TrainFront/>搭大眾運輸到這裡</button>}
 {!isReadOnly&&['meal','event'].includes(chosen.kind)&&(!fixed(chosen)||chosen.skipped)&&<button className="ink skipAction" disabled={locked} onClick={()=>requestSkip(chosen)}>{chosen.skipped?'恢復這一站':'略過這一站'}</button>}
 {chosen.kind==='event'&&!isReadOnly&&<button className="outline" disabled={busy} onClick={()=>billFor(chosen)}><Wallet/>記一筆</button>}
@@ -951,7 +952,7 @@ const [newVersion,setNewVersion]=useState('')
 {(d.kind==='task'||d.kind==='event'&&d.state==='已訂待核')&&<label>負責人<select value={d.member??''} onChange={e=>patch({member:e.target.value===''?undefined:+e.target.value})}><option value="">未指派</option>{memberOpts}</select></label>}
 {(d.kind==='task'||d.kind==='event'&&d.state==='已訂待核')&&<><label>確認期限<input type="date" value={d.due||''} onChange={e=>patch({due:e.target.value||undefined})}/></label><label>待補資料<input placeholder="例：航廈、報到時間" maxLength={120} value={d.missing||''} onChange={e=>patch({missing:e.target.value||undefined})}/></label></>}
 {isCost&&<label>付款日<input type="date" required value={d.date} onChange={e=>patch({date:e.target.value})}/></label>}</div>
-{!isCost&&d.kind!=='task'&&<><PlaceInput x={d} patch={patch} label={places[d.day]}/><label>{d.kind==='meal'?'備選餐廳或餐點':'下雨或臨時改變的備案'}<input maxLength={180} value={d.backup||''} placeholder={d.kind==='meal'?'客滿時的第二選擇':'選填'} onChange={e=>patch({backup:e.target.value})}/></label></>}
+{!isCost&&d.kind!=='task'&&<>{d.cat==='交通'?<><PlaceInput x={d} patch={patchPlace} label={places[d.day]} field="fromPlace" heading="起點"/><PlaceInput x={d} patch={patchPlace} label={places[d.day]} heading="終點"/></>:<PlaceInput x={d} patch={patchPlace} label={places[d.day]}/>}<label>{d.kind==='meal'?'備選餐廳或餐點':'下雨或臨時改變的備案'}<input maxLength={180} value={d.backup||''} placeholder={d.kind==='meal'?'客滿時的第二選擇':'選填'} onChange={e=>patch({backup:e.target.value})}/></label></>}
 {isCost&&<>
 <div className="two"><label>{transfer?'還款人':'誰先付？'}<select value={d.member} onChange={e=>patch({member:+e.target.value})}>{memberOpts}</select></label>{transfer?<label>收款人<select value={d.shares![0]} onChange={e=>patch({shares:[+e.target.value]})}>{memberOpts}</select></label>:<label>幣別<select value={d.cur} onChange={e=>patch({cur:e.target.value,rate:'',twd:undefined})}><option value="TWD">新台幣 TWD</option><option value="JPY">日圓 JPY</option></select></label>}</div>
 <label>{transfer?'已還款金額（NT$）':'付款金額（'+d.cur+'）'}<input type="number" required min="1" max="100000000" step="1" inputMode="numeric" placeholder="0" value={d.amount||''} onChange={e=>patch({amount:+e.target.value})}/></label>
