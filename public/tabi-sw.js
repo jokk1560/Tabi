@@ -1,5 +1,5 @@
 // Cache the offline rail planner and app shell. Keep trip records out of Cache Storage.
-const CACHE='tabi-rail-20261214-v8',SHELL_CACHE='tabi-shell-v23',FALLBACK='/tokyo-rail.html'
+const CACHE='tabi-rail-20261214-v8',SHELL_CACHE='tabi-shell-v24',FALLBACK='/tokyo-rail.html'
 
 // Warm the production shell on the first visit. No API or share responses.
 const staticFile=u=>u.origin===self.location.origin&&
@@ -63,7 +63,7 @@ self.addEventListener('fetch',event=>{
    try{
     const res=await fetch(r)
     const ct=res.headers.get('content-type')||''
-    if(!u.search&&res.ok&&!res.redirected&&ct.includes('text/html')){
+    if(!u.searchParams.has('share')&&res.ok&&!res.redirected&&ct.includes('text/html')){
      await (await caches.open(SHELL_CACHE)).put('/',res.clone()).catch(()=>{})
     }
     return res

@@ -1,4 +1,5 @@
 import {env} from 'cloudflare:workers'
+import {version as APP_VERSION} from '../../../package.json'
 import {init,update,parse,claimParse,shareParse,type Data} from '../../store'
 import {ids} from '../../model'
 import {onRoster} from './roster'
@@ -9,7 +10,7 @@ async function fingerprintOf(text:string){
  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(text))
  return Array.from(new Uint8Array(bytes)).map(b=>b.toString(16).padStart(2,'0')).join('')
 }
-const send=(obj:unknown,status=200)=>Response.json(obj,{status,headers:{'Cache-Control':'private, no-store'}})
+const send=(obj:unknown,status=200)=>Response.json(obj,{status,headers:{'Cache-Control':'private, no-store','X-App-Version':APP_VERSION}})
 const seatsOf=(s:Data)=>ids.map(i=>({index:i,name:s.rows.find(x=>x.id==='m'+i)?.title||('旅伴 '+'ABC'[i]),occupied:Boolean(s.users[i])}))
 
 function safeEqual(a:string,b:string){
@@ -29,6 +30,10 @@ async function handle(req:Request){
  if(post&&!user)return send({error:'請先登入旅伴帳號再進行操作'},401)
  if(post&&(!req.headers.get('content-type')?.startsWith('application/json')||req.headers.get('sec-fetch-site')==='cross-site'))return send({},403)
  if(post&&shareParam)return send({error:'公開唯讀連結僅供瀏覽，不可進行編輯或認領席位。',readOnly:true,shareMode:true},403)
+ const clientVersion=req.headers.get('x-app-version')?.trim()
+ if(post&&clientVersion&&clientVersion!==APP_VERSION){
+  return send({error:'手帳已更新為 v'+APP_VERSION+'，請先重新載入頁面後再儲存。',staleClient:true,serverVersion:APP_VERSION},409)
+ }
 
  const rawBody=post?await req.json().catch(()=>null):null
  const claimReq=post?claimParse.safeParse(rawBody):null
@@ -73,7 +78,7 @@ async function handle(req:Request){
   }
 
   let me=s.users.slice(0,3).indexOf(user)
-  const fullView=(rev:number)=>({actor,ack:action?.success&&s.ops.includes(action.data.op)?action.data.op:undefined,rows:s.rows,log:s.log,rev,me,shareEnabled:Boolean(s.shareToken),shareToken:s.shareToken||''})
+  const fullView=(rev:number)=>({actor,version:APP_VERSION,ack:action?.success&&s.ops.includes(action.data.op)?action.data.op:undefined,rows:s.rows,log:s.log,rev,me,shareEnabled:Boolean(s.shareToken),shareToken:s.shareToken||''})
 
   if(me===-1){
    const seats=seatsOf(s)

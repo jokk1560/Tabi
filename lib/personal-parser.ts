@@ -124,16 +124,16 @@ export function parseExpenseText(
   if (!text) return null
 
   let currency: 'JPY' | 'TWD' = defaultCurrency
-  if (/(?:JPY|JP¥|¥|日圓|日幣|円)/i.test(text)) currency = 'JPY'
-  else if (/(?:TWD|NT\$|台幣|新台幣)/i.test(text)) currency = 'TWD'
+  if (/(?:JPY|JP[¥￥]|[¥￥]|日圓|日幣|円)/i.test(text)) currency = 'JPY'
+  else if (/(?:TWD|NT\$|NTD|台幣|新台幣)/i.test(text)) currency = 'TWD'
 
-  // 擷取金額（支援阿拉伯數字、千分位、中文數字與口語省略寫法）
+  // 擷取金額（支援阿拉伯數字、千分位、$ / NT$ / ¥ 前綴、中文數字與口語省略寫法）
   let matchedRaw = ''
   let amount = 0
 
   const arabicMatch =
-    text.match(/(?:NT\$|TWD|JPY|JP¥|¥)\s*([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]+)?|[0-9]+(?:\.[0-9]+)?)/i) ||
-    text.match(/([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]+)?|[0-9]+(?:\.[0-9]+)?)\s*(?:円|日圓|日幣|台幣|新台幣|元|塊錢|塊|TWD|JPY)/i) ||
+    text.match(/(?:NT\$|NTD|TWD|JPY|JP[¥￥]|[¥￥$＄])\s*([0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]+)?|[0-9]+(?:\.[0-9]+)?)/i) ||
+    text.match(/([0-9]{1,3}(?:,[0-9]{3})+(?:\.[0-9]+)?|[0-9]+(?:\.[0-9]+)?)\s*(?:円|日圓|日幣|台幣|新台幣|元|塊錢|塊|TWD|JPY|NTD|[$＄])/i) ||
     text.match(/消費(?:金額)?[:：\s]*([0-9,]+(?:\.[0-9]+)?)/)
 
   if (arabicMatch) {

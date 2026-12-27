@@ -333,7 +333,9 @@ async function pull(){
  try{
   const qs=new URLSearchParams({since:String(version.current)})
   if(sp)qs.set('share',sp)
-  const res=await fetch('/api/trip?'+qs.toString(),{cache:'no-store',headers:{'X-Trip-Actor':verified.current.slice(2)},signal:AbortSignal.timeout(12000)})
+  const res=await fetch('/api/trip?'+qs.toString(),{cache:'no-store',headers:{'X-Trip-Actor':verified.current.slice(2),'X-App-Version':APP_VERSION},signal:AbortSignal.timeout(12000)})
+  const serverVer=res.headers.get('x-app-version')
+  if(serverVer&&serverVer!==APP_VERSION)setNewVersion(serverVer)
   if(lock.current)return
   if(!res.ok||res.redirected||res.status!==204&&!res.headers.get('content-type')?.includes('application/json')){
    verified.current=''
@@ -501,21 +503,43 @@ async function write(a:Action,stay=false,noQueue=false,replay?:Entry){
    }catch{const reason='本機空間不足或儲存受限，尚未存檔，請保持表單開啟';setBoxError(reason);W(reason);return false}
   }
  }
+ if(!replay&&newVersion&&newVersion!==APP_VERSION){
+  const reason='手帳已更新為 v'+newVersion+'，請先點上方「點此更新」或重新整理頁面後再儲存，避免舊版快取寫入失敗。'
+  W(reason);toast('請先更新頁面後再儲存');return false
+ }
  B(true);lock.current=true
  if(!replay)W('')
  try{
  const payload={op:a.op,rows:a.rows,baseRev:a.baseRev,purpose:a.purpose,actor:book.actor,requires:entry?.requires}
- const res=await fetch('/api/trip',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:AbortSignal.timeout(15000)})
- if(res.status>=500||res.status===429)throw Error()
- const data=await res.json() as Book
- if(res.status===401||res.status===403&&!data.rows){
-  verified.current='';try{localStorage.setItem(LAST_USER,'')}catch{};S('請重新登入');W('請重新登入原本的帳號再同步');return false
+ const res=await fetch('/api/trip',{method:'POST',headers:{'Content-Type':'application/json','X-App-Version':APP_VERSION},body:JSON.stringify(payload),signal:AbortSignal.timeout(15000)})
+ const serverVer=res.headers.get('x-app-version')
+ if(serverVer&&serverVer!==APP_VERSION)setNewVersion(serverVer)
+ const ct=res.headers.get('content-type')||''
+ if(res.redirected||!ct.includes('application/json')){
+  if(res.redirected&&res.url.includes('/login')){
+   verified.current='';try{localStorage.setItem(LAST_USER,'')}catch{};S('請重新登入');W('登入狀態已過期，請重新登入原本的帳號再同步');return false
+  }
+  throw Error('伺服器回應格式異常（HTTP '+res.status+'），請重新連線或重整頁面後再試。')
  }
- if(data.rows&&identity(data)!==owner)throw Error()
- if(data.rows){refresh(data);if(data.rev>=version.current)saveSnapshot(data)}
+ const data=await res.json() as Book&{error?:string,staleClient?:boolean,serverVersion?:string}
+ if(res.status===409&&data.staleClient){
+  const ver=data.serverVersion||serverVer||''
+  if(ver)setNewVersion(ver)
+  const reason=data.error||'手帳已更新，請重新載入頁面後再儲存。'
+  if(!replay)W(reason)
+  toast('請先更新頁面後再儲存');return false
+ }
+ if(res.status>=500||res.status===429){
+  const reason=res.status===429?'操作過於頻繁，請稍候幾秒再儲存。':data.error?('伺服器暫時無法儲存：'+data.error+'（HTTP '+res.status+'）'):'伺服器暫時發生錯誤（HTTP '+res.status+'），請稍後再試。'
+  throw Error(reason)
+ }
+ if(res.status===401||(res.status===403&&!data.rows)){
+  verified.current='';try{localStorage.setItem(LAST_USER,'')}catch{};S('請重新登入');W(data.error||'請重新登入原本的帳號再同步');return false
+ }
+ if(data.rows&&identity(data)===owner){refresh(data);if(data.rev>=version.current)saveSnapshot(data)}
  if(res.status===409&&a.baseRev!==undefined){setUndo(undefined);toast(a.purpose==='restore'?'手帳已更新，未復原舊資料':a.purpose==='order'?'手帳已更新，請重新排序':'手帳已更新，請重新試算');return false}
  if(!res.ok){
-  const problem=res.status===409?'旅伴已更新，請核對兩個版本':res.status===413?'容量已滿':res.status===403?'沒有這項操作的權限':'欄位格式有誤，請核對後再儲存'
+  const problem=data.error||(res.status===409?'旅伴已更新，請核對兩個版本':res.status===413?'容量已滿':res.status===403?'沒有這項操作的權限':'欄位格式有誤，請核對後再儲存')
   if(entry){
    markIssue(localStorage,entry,problem);reloadBox()
    if(!replay){C(entry);show('conflict')}
@@ -523,7 +547,8 @@ async function write(a:Action,stay=false,noQueue=false,replay?:Entry){
   if(!replay)W(problem)
   toast(problem);return false
  }
- if(!data.rows||data.ack!==a.op)throw Error()
+ if(data.rows&&identity(data)!==owner)throw Error('目前登入席位或帳號已變更，請重新載入頁面後再儲存。')
+ if(!data.rows||data.ack!==a.op)throw Error('伺服器未回傳寫入確認，請重新同步核對是否已儲存。')
  if(entry){acknowledge(localStorage,entry,data);reloadBox()}
  S('已同步')
  if(replay){setLastSync('已補送「'+a.rows[0].title+'」');return true}
@@ -535,9 +560,10 @@ async function write(a:Action,stay=false,noQueue=false,replay?:Entry){
  if(reversible)message('')
  else toast(a.purpose==='restore'?'已復原並同步':first.kind==='idea'&&first.done&&a.rows.length===2?'已排進 1/'+(first.day+14)+'，可點行程調整':'已儲存並同步')
  return true
- }catch{
+ }catch(err){
   verified.current=''
-  if(!entry){S('待確認同步');W('無法確認寫入結果，請重新連線核對後再操作。');toast('請重新同步核對結果');return false}
+  const detail=!navigator.onLine?'目前處於離線狀態，這筆行程須連線才能儲存，請恢復網路後再試。':(err instanceof DOMException&&err.name==='TimeoutError')?'連線逾時（超過 15 秒未回應），無法確認寫入結果，請重新連線核對後再操作。':(err instanceof TypeError)?'網路連線中斷，無法送出儲存請求，請確認網路後重試。':(err instanceof Error&&err.message)?err.message:'無法確認寫入結果，請重新連線核對後再操作。'
+  if(!entry){S('待確認同步');W(detail);toast(detail);return false}
   S('待同步');return defer()
  }finally{B(false);lock.current=false}
 }
