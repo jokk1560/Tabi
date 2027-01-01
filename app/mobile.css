@@ -786,3 +786,34 @@ dialog::backdrop{background:#0b223a88}
  .tripStatus .statusRow{padding-block:0}
  .travelHub .focusStop strong{font-size:12px}
 }
+/* v30.7 記帳系統（深色黃色，截圖式） */
+.ledgerDark{background:#111;color:#f5f1e6;border-radius:20px;padding:14px}
+.ledgerDark input,.ledgerDark select,.ledgerDark textarea{background:#222;color:#f5f1e6;border:1px solid #3a3a3a;border-radius:10px;padding:8px}
+.ledgerDark .lineItem,.ledgerDark .seatCard{background:#1c1c1c;color:#f5f1e6;border-color:#333}
+.ledgerHero{background:linear-gradient(135deg,#2b2410,#4a3d12);border-radius:22px;padding:18px;display:grid;gap:8px}
+.ledgerHeroAmt{font-size:2.2rem;font-weight:800;letter-spacing:.5px}
+.ledgerHeroGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.ledgerHeroGrid span{display:grid;gap:2px;font-weight:700}
+.ledgerHeroGrid small,.ledgerHero small{color:#cfc7ae;font-weight:400}
+.ledgerHeroFoot{border-top:1px solid #ffffff33;padding-top:8px}
+.ledgerNav{display:flex;gap:4px;align-items:center;justify-content:space-between;background:#1c1c1c;border-radius:16px;padding:8px}
+.ledgerNav button{background:none;border:none;color:#bdb49a;font:inherit;font-size:13px;padding:6px 4px;cursor:pointer}
+.ledgerNav button.on{color:#f2c230;font-weight:700}
+.ledgerNav .ledgerPlus{background:#f2c230;color:#111;width:46px;height:46px;border-radius:50%;font-size:26px;font-weight:800;line-height:1}
+.ledgerToggle{display:flex;background:#262626;border-radius:999px;padding:3px}
+.ledgerToggle button{background:none;border:none;color:#bdb49a;padding:6px 16px;border-radius:999px;font:inherit;cursor:pointer}
+.ledgerToggle button.on{background:#3d3d3d;color:#fff;font-weight:700}
+.ledgerChips{display:flex;flex-wrap:wrap;gap:8px}
+.ledgerChips button{background:#262626;color:#d8d0ba;border:none;border-radius:999px;padding:8px 16px;font:inherit;cursor:pointer}
+.ledgerChips button.on{background:#f2c230;color:#111;font-weight:800}
+.ledgerCal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.ledgerCal>div{background:#1c1c1c;border-radius:10px;min-height:52px;padding:4px;display:grid;align-content:start;gap:2px;font-size:13px}
+.ledgerCal>div.today{outline:2px solid #f2c230}
+.ledgerCal small{color:#f0a3a3;font-size:10px}
+.ledgerCal small.rec{color:#f2c230}
+.ledgerCalc{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:#1c1c1c;border-radius:14px;padding:10px}
+.ledgerCalc button{background:#2c2c2c;color:#fff;border:none;border-radius:10px;padding:12px;font:inherit;font-size:17px;cursor:pointer}
+.ledgerCalc button.on{background:#f2c230;color:#111;font-weight:800;grid-column:span 2}
+.ledgerCalcExpr{grid-column:1/-1;text-align:right;font-size:20px;font-weight:700;padding:4px}
+.ledgerBar{background:#333;border-radius:999px;height:8px;overflow:hidden}
+.ledgerBar i{display:block;height:100%;background:#f2c230}

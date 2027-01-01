@@ -31,6 +31,8 @@ export async function GET(req: Request) {
     .bind(seat)
     .all()
 
+  const recurring = (await db.prepare('SELECT * FROM personal_recurring WHERE seat=? ORDER BY day_of_month').bind(seat).all()).results || []
+  const subs = (await db.prepare('SELECT * FROM personal_attribution_subs WHERE seat=? ORDER BY attribution, name').bind(seat).all()).results || []
   const all = rows.results || []
   return jsonReply({
     seat,
@@ -45,6 +47,8 @@ export async function GET(req: Request) {
     },
     confirmed: all.filter((r: any) => r.status === 'confirmed'),
     pending: all.filter((r: any) => r.status === 'pending'),
+    recurring,
+    subs,
   })
 }
 
@@ -65,6 +69,8 @@ export async function POST(req: Request) {
     await db.batch([
       db.prepare('DELETE FROM personal_ledger WHERE seat=?').bind(seat),
       db.prepare('DELETE FROM personal_settings WHERE seat=?').bind(seat),
+      db.prepare('DELETE FROM personal_recurring WHERE seat=?').bind(seat),
+      db.prepare('DELETE FROM personal_attribution_subs WHERE seat=?').bind(seat),
       db.prepare('DELETE FROM ai_usage_log WHERE seat=?').bind(seat),
     ])
     return jsonReply({ ok: true, clearedSeat: seat })
@@ -141,6 +147,40 @@ export async function POST(req: Request) {
     return jsonReply({ ok: true, suicaDelta })
   }
 
+
+  if (body.action === 'save_recurring') {
+    const title = String(body.title || '').trim().slice(0, 60)
+    const amount = Math.max(0, Number(body.amount) || 0)
+    if (!title || amount <= 0) return jsonReply({ error: '固定收支需填名稱與金額。' }, 400)
+    const id = body.id ? String(body.id) : crypto.randomUUID()
+    await db.prepare(`INSERT INTO personal_recurring(id,seat,title,amount,currency,direction,attribution,sub_attribution,category,day_of_month,active,created_at,updated_at)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET title=excluded.title,amount=excluded.amount,currency=excluded.currency,
+      direction=excluded.direction,attribution=excluded.attribution,sub_attribution=excluded.sub_attribution,category=excluded.category,
+      day_of_month=excluded.day_of_month,active=excluded.active,updated_at=excluded.updated_at WHERE personal_recurring.seat=excluded.seat`)
+      .bind(id, seat, title, amount, body.currency === 'JPY' ? 'JPY' : 'TWD',
+        body.direction === 'income' ? 'income' : 'expense',
+        String(body.attribution || '個人').slice(0, 20), String(body.subAttribution || '').slice(0, 30),
+        String(body.category || '其他').slice(0, 20),
+        Math.min(31, Math.max(1, Number(body.dayOfMonth) || 1)), body.active === false ? 0 : 1, now, now).run()
+    return jsonReply({ ok: true, id })
+  }
+  if (body.action === 'delete_recurring') {
+    await db.prepare('DELETE FROM personal_recurring WHERE id=? AND seat=?').bind(String(body.id || ''), seat).run()
+    return jsonReply({ ok: true })
+  }
+  if (body.action === 'add_sub') {
+    const attribution = String(body.attribution || '').trim().slice(0, 20)
+    const name = String(body.name || '').trim().slice(0, 30)
+    if (!attribution || !name) return jsonReply({ error: '小分類需填歸屬與名稱。' }, 400)
+    await db.prepare('INSERT OR IGNORE INTO personal_attribution_subs(id,seat,attribution,name,created_at) VALUES(?,?,?,?,?)')
+      .bind(crypto.randomUUID(), seat, attribution, name, now).run()
+    return jsonReply({ ok: true })
+  }
+  if (body.action === 'delete_sub') {
+    await db.prepare('DELETE FROM personal_attribution_subs WHERE id=? AND seat=?').bind(String(body.id || ''), seat).run()
+    return jsonReply({ ok: true })
+  }
+
   if (body.action === 'merge') {
     const keepId = String(body.keepId || '')
     const dropId = String(body.dropId || '')
@@ -152,7 +192,7 @@ export async function POST(req: Request) {
 
   // 新增單筆或批次（manual 直接 confirmed，其餘進 pending）
   const status = body.status === 'pending' ? 'pending' : 'confirmed'
-  const entryType = body.entryType === 'suica_topup' ? 'suica_topup' : 'expense'
+  const entryType = body.entryType === 'suica_topup' ? 'suica_topup' : body.entryType === 'income' ? 'income' : 'expense'
   const source = typeof body.source === 'string' ? body.source : 'manual'
   const amount = Math.max(0, Number(body.amount) || 0)
   const currency = body.currency === 'TWD' ? 'TWD' : 'JPY'
@@ -175,12 +215,13 @@ export async function POST(req: Request) {
     .prepare(
       `INSERT INTO personal_ledger(
         id, seat, status, entry_type, source, occurred_at, amount, currency, twd_override,
-        category, merchant, note, payment_label, raw_text, incomplete, duplicate_of, created_at, updated_at
-      ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
+        category, merchant, note, payment_label, raw_text, incomplete, duplicate_of, created_at, updated_at, attribution, sub_attribution
+      ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`
     )
     .bind(
       id, seat, status, entryType, source, occurredAt, amount, currency, twdOverride,
-      category, merchant, note, paymentLabel, '', incomplete, duplicateOf, now, now
+      category, merchant, note, paymentLabel, '', incomplete, duplicateOf, now, now,
+      String(body.attribution || '個人').slice(0, 20), String(body.subAttribution || '').slice(0, 30)
     )
     .run()
 
@@ -221,7 +262,9 @@ export async function PATCH(req: Request) {
   const note = body?.note !== undefined ? String(body.note).trim().slice(0, 120) : existing.note
   const paymentLabel = body?.paymentLabel !== undefined ? sanitizePaymentLabel(String(body.paymentLabel)) : existing.payment_label
   const occurredAt = body?.occurredAt ? String(body.occurredAt) : existing.occurred_at
-  const entryType = body?.entryType === 'suica_topup' || body?.entryType === 'expense' ? body.entryType : existing.entry_type
+  const entryType = ['suica_topup','expense','income'].includes(body?.entryType) ? body!.entryType : existing.entry_type
+  const attribution = body?.attribution !== undefined ? String(body.attribution).slice(0, 20) : (existing.attribution || '個人')
+  const subAttribution = body?.subAttribution !== undefined ? String(body.subAttribution).slice(0, 30) : (existing.sub_attribution || '')
   const twdOverride = body?.twdOverride !== undefined ? (body.twdOverride === null || body.twdOverride === '' ? null : Number(body.twdOverride)) : existing.twd_override
   const incomplete = amount <= 0 || !merchant ? 1 : 0
   const now = new Date().toISOString()
@@ -229,9 +272,9 @@ export async function PATCH(req: Request) {
   await db
     .prepare(
       `UPDATE personal_ledger SET amount=?, currency=?, merchant=?, category=?, note=?, payment_label=?,
-       occurred_at=?, entry_type=?, twd_override=?, incomplete=?, updated_at=? WHERE id=? AND seat=?`
+       occurred_at=?, entry_type=?, twd_override=?, incomplete=?, updated_at=?, attribution=?, sub_attribution=? WHERE id=? AND seat=?`
     )
-    .bind(amount, currency, merchant, category, note, paymentLabel, occurredAt, entryType, twdOverride, incomplete, now, id, seat)
+    .bind(amount, currency, merchant, category, note, paymentLabel, occurredAt, entryType, twdOverride, incomplete, now, attribution, subAttribution, id, seat)
     .run()
 
   return jsonReply({ ok: true })

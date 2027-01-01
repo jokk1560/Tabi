@@ -27,6 +27,21 @@ export async function ensurePersonalTables(db: D1Database): Promise<void> {
       model TEXT NOT NULL, status TEXT NOT NULL, error TEXT, created_at TEXT NOT NULL
     )`),
   ])
+  // v30.7 記帳升級：歸屬/小分類/收入方向 + 固定收支 + 自訂小分類（冪等遷移）
+  for (const sql of [
+    "ALTER TABLE personal_ledger ADD COLUMN attribution TEXT NOT NULL DEFAULT '個人'",
+    "ALTER TABLE personal_ledger ADD COLUMN sub_attribution TEXT NOT NULL DEFAULT ''",
+    `CREATE TABLE IF NOT EXISTS personal_recurring (
+      id TEXT PRIMARY KEY, seat INTEGER NOT NULL, title TEXT NOT NULL DEFAULT '',
+      amount REAL NOT NULL DEFAULT 0, currency TEXT NOT NULL DEFAULT 'TWD',
+      direction TEXT NOT NULL DEFAULT 'expense', attribution TEXT NOT NULL DEFAULT '個人',
+      sub_attribution TEXT NOT NULL DEFAULT '', category TEXT NOT NULL DEFAULT '其他',
+      day_of_month INTEGER NOT NULL DEFAULT 1, active INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL, updated_at TEXT NOT NULL)`,
+    `CREATE TABLE IF NOT EXISTS personal_attribution_subs (
+      id TEXT PRIMARY KEY, seat INTEGER NOT NULL, attribution TEXT NOT NULL,
+      name TEXT NOT NULL, created_at TEXT NOT NULL, UNIQUE(seat, attribution, name))`,
+  ]) { try { await db.prepare(sql).run() } catch {} }
 }
 
 export const AI_TEST_SEAT = 99
