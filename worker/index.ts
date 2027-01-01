@@ -28,7 +28,7 @@ function sessionCookie(value: string, maxAge: number, secure: boolean) {
 
 function loginPage(message = "") {
   const err = message ? `<p class="err">${message}</p>` : "";
-  return `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>旅伴登入 · Tabi</title><style>body{font-family:system-ui,-apple-system,sans-serif;background:#f6f5f2;color:#1f2328;display:grid;place-items:center;min-height:100vh;margin:0;padding:16px}main{background:#fff;border:1px solid #e5e2dc;border-radius:14px;padding:24px;max-width:380px;width:100%;box-shadow:0 6px 24px rgba(0,0,0,.06)}h1{font-size:1.25rem;margin:0 0 8px}p{font-size:.92rem;color:#57606a;line-height:1.5;margin:0 0 16px}.err{color:#cf222e;background:#ffebe9;padding:8px 12px;border-radius:8px;font-size:.88rem}label{display:block;font-size:.85rem;font-weight:600;margin-bottom:6px}input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #d0d7de;border-radius:8px;font-size:1rem;margin-bottom:12px}button{width:100%;padding:10px 14px;border:0;border-radius:8px;background:#1f2328;color:#fff;font-size:.95rem;font-weight:600;cursor:pointer}a{display:block;text-align:center;margin-top:12px;font-size:.85rem;color:#57606a;text-decoration:none}</style></head><body><main><h1>旅伴手帳登入</h1><p>請使用旅伴專屬認領連結，或輸入白名單 Email 與登入碼。</p>${err}<form method="post" action="/login"><label for="email">旅伴 Email</label><input id="email" name="email" type="email" required placeholder="name@example.com"><label for="code">認領 / 登入碼</label><input id="code" name="code" type="text" required placeholder="貼上認領碼"><button type="submit">登入</button></form><a href="/">返回首頁</a></main></body></html>`;
+  return `<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>旅伴登入 · Tabi</title><style>body{font-family:system-ui,-apple-system,sans-serif;background:#f6f5f2;color:#1f2328;display:grid;place-items:center;min-height:100vh;margin:0;padding:16px}main{background:#fff;border:1px solid #e5e2dc;border-radius:14px;padding:24px;max-width:380px;width:100%;box-shadow:0 6px 24px rgba(0,0,0,.06)}h1{font-size:1.25rem;margin:0 0 8px}p{font-size:.92rem;color:#57606a;line-height:1.5;margin:0 0 16px}.err{color:#cf222e;background:#ffebe9;padding:8px 12px;border-radius:8px;font-size:.88rem}label{display:block;font-size:.85rem;font-weight:600;margin-bottom:6px}input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #d0d7de;border-radius:8px;font-size:1rem;margin-bottom:12px}button{width:100%;padding:10px 14px;border:0;border-radius:8px;background:#1f2328;color:#fff;font-size:.95rem;font-weight:600;cursor:pointer}a{display:block;text-align:center;margin-top:12px;font-size:.85rem;color:#57606a;text-decoration:none}</style></head><body><main><h1>旅伴手帳登入</h1><p>輸入核准的旅伴 Email 即可登入。</p>${err}<form method="post" action="/login"><label for="email">旅伴 Email</label><input id="email" name="email" type="email" required placeholder="name@example.com"><button type="submit">登入</button></form><a href="/">返回首頁</a></main></body></html>`;
 }
 
 function scheduleSentry(ctx: unknown, task: Promise<boolean>) {
@@ -71,10 +71,15 @@ export default {
       if (req.method === "GET" && !tokenParam) {
         return new Response(loginPage(), { status: 200, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" } });
       }
-      const invite = await verifyToken<{ email?: string; exp: number }>(tokenParam, secret);
-      const email = (invite?.email || "").trim().toLowerCase();
-      if (!invite || !email || (formEmail && formEmail !== email) || !(await onRoster(email, env.TABI_ROSTER_SHA256))) {
-        return new Response(loginPage("認領連結或登入碼無效、已過期，或不在旅伴名單內。"), {
+      // 使用者指示：輸入核准（白名單）信箱即可登入；舊認領連結仍相容。
+      let email = formEmail;
+      if (tokenParam) {
+        const invite = await verifyToken<{ email?: string; exp: number }>(tokenParam, secret);
+        email = (invite?.email || "").trim().toLowerCase();
+        if (!invite || (formEmail && formEmail !== email)) email = "";
+      }
+      if (!email || !(await onRoster(email, env.TABI_ROSTER_SHA256))) {
+        return new Response(loginPage("此 Email 不在核准旅伴名單內，請確認輸入的是核准信箱。"), {
           status: 401,
           headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
         });
